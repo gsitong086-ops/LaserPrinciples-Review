@@ -1,0 +1,15 @@
+# 临时文件与系统文件
+~$*
+*.tmp
+Thumbs.db
+.DS_Store
+*.log
+
+# 大体积原始抽取中间产物（站点运行不依赖，可由 scripts/ 脚本重新生成；
+# 教材索引与课程数据已内联在 js/ 目录，随版本管理）
+data/raw/教材_课本全文.txt
+data/raw/textbook_sections.json
+data/raw/_index.json
+
+# 本地导出的个人数据（收藏/笔记/错题），不入库
+*.local.json
