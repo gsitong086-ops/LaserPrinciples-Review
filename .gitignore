@@ -38,3 +38,8 @@ scripts/probe_ch5_pdf.py
 # 一次性教材/课件裁图脚本（含本机绝对路径，不入库）
 scripts/crop_images.py
 scripts/crop_ch5.py
+
+# 一次性探针与补丁脚本（调试用，不入库）
+scripts/locate_*.js
+scripts/patch_*.js
+test-katex*.html

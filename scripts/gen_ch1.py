@@ -43,7 +43,7 @@ def fig_inversion():
     d.rectangle([240, 360, 300, 400], fill=ORANGE, outline=ORANGE)
     text(d, (180, 420), "n₁", size=20, bold=True, color=BLUE, anchor="ma")
     text(d, (270, 420), "n₂", size=20, bold=True, color=ORANGE, anchor="ma")
-    text(d, (225, 250), "n₁ ≫ n₂", size=20, anchor="ma", color=GRAY)
+    text(d, (225, 250), "n₁ >> n₂", size=20, anchor="ma", color=GRAY)
     text(d, (225, 150), "光通过 → 被吸收减弱", size=18, anchor="ma", color=RED)
     # 分隔
     d.line([450, 100, 450, 440], fill=LIGHT, width=3)
