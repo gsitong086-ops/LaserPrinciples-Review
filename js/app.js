@@ -11,6 +11,7 @@
   var TRANSCRIPT = window.KB_TRANSCRIPT || { meta: {}, chapters: [], segments: [] };
   var TEXTBOOK = window.KB_TEXTBOOK || [];
   var HOMEWORK = window.KB_HOMEWORK || { file: "", note: "", items: [] };
+  var QUIZ = window.KB_QUIZ || [];
 
   var POINTS = [];
   CHAPTERS.forEach(function (ch) {
@@ -24,6 +25,8 @@
     });
   });
   function pointById(id) { return POINTS.find(function (p) { return p.id === id; }); }
+  function quizById(id) { return QUIZ.find(function (q) { return q.id === id; }); }
+  function findAny(id) { return pointById(id) || quizById(id); }
 
   // ---------- 本地持久化 ----------
   var LS_KEY = "laser_review_v1";
@@ -44,6 +47,45 @@
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function escapeReg(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+  // 来源类型分级标签：大纲定范围、课件体现课堂重点、教材用于核对；自整理笔记降为辅助归纳
+  var SRC_LABEL = {
+    "大纲": "课程大纲",
+    "课件": "老师课件",
+    "教材": "教材",
+    "录音": "课堂录音",
+    "整理": "课堂笔记归纳",
+    "note": "说明"
+  };
+  function srcLabel(t) { return SRC_LABEL[t] || t || "其他"; }
+  // 自整理文档不作为权威出处展示，归一为“课堂笔记归纳（辅助·待核对）”
+  function srcFileText(s) {
+    if (!s) return "";
+    if (s.type === "整理") return "课堂笔记归纳（辅助·待课件/教材原件核对）";
+    return esc(s.file || "");
+  }
+
+  // KaTeX 公式渲染：本地 vendor 资源，离线可用；渲染失败回退为纯文本表达式
+  function renderMath(scope) {
+    var els = (scope || document).querySelectorAll(".math");
+    Array.prototype.forEach.call(els, function (el) {
+      if (el.dataset.mathDone === "1") return;
+      var tex = el.getAttribute("data-latex") || "";
+      if (window.katex && tex) {
+        try {
+          katex.render(tex, el, {
+            displayMode: el.classList.contains("math-display"),
+            throwOnError: false,
+            output: "html",
+            trust: false
+          });
+          el.dataset.mathDone = "1";
+          return;
+        } catch (e) { /* 落到纯文本兜底 */ }
+      }
+      el.dataset.mathDone = "1";
+    });
+  }
   function highlight(text, kw) {
     var t = esc(text);
     if (!kw) return t;
@@ -55,9 +97,16 @@
   }
   function fmtSources(srcs) {
     if (!srcs || !srcs.length) return "";
-    return '<div class="src">来源：' + srcs.map(function (s) {
-      return esc(s.type) + "·" + esc(s.file) + (s.loc ? "（" + esc(s.loc) + "）" : "");
-    }).join("；") + "</div>";
+    var allNotes = srcs.every(function (s) { return s.type === "整理"; });
+    var parts = srcs.map(function (s) {
+      var loc = s.loc ? "（" + esc(s.loc) + "）" : "";
+      if (s.type === "整理") {
+        return '<span class="src-tag src-整理">笔记归纳</span>' + loc + ' <span class="src-note">辅助·待核对</span>';
+      }
+      var lbl = srcLabel(s.type);
+      return '<span class="src-tag src-' + esc(s.type || "其他") + '">' + esc(lbl) + "</span> " + esc(s.file || "") + loc;
+    }).join("；");
+    return '<div class="src">依据：' + parts + (allNotes ? ' <span class="src-note">（仅来自笔记归纳，建议对照课件/教材原件核对）</span>' : "") + "</div>";
   }
   function addRecent(id) {
     state.recent = [id].concat(state.recent.filter(function (x) { return x !== id; })).slice(0, 8);
@@ -139,15 +188,19 @@
       "</div>";
   }
   function pointHtml(p, kw) {
+    var def = p.definition || "";
+    var bullets = p.bullets || [];
+    var relations = p.relations || [];
+    var pitfalls = p.pitfalls || [];
     var h = '<div class="point" id="pt-' + p.id + '">' +
       '<div class="point-head"><div><span class="point-title">' + highlight(p.title, kw) + "</span> " +
       '<span class="badge">' + esc(p.level || "") + "</span></div>" +
       '<div class="src">' + esc(p.chapterTitle) + " · " + esc(p.sectionTitle) + "</div></div>" +
       '<div class="point-body">';
-    if (p.definition) h += '<div class="def">' + highlight(p.definition, kw) + "</div>";
-    if (p.bullets && p.bullets.length) h += "<ul>" + p.bullets.map(function (b) { return "<li>" + highlight(b, kw) + "</li>"; }).join("") + "</ul>";
-    if (p.relations && p.relations.length) h += "<div class='src'>关联：" + p.relations.map(esc).join("；") + "</div>";
-    if (p.pitfalls && p.pitfalls.length) h += '<div class="pitfall">⚠️ 易错：' + p.pitfalls.map(function (x) { return highlight(x, kw); }).join("；") + "</div>";
+    if (def) h += '<div class="def"><span class="sub-label">基本概念：</span>' + highlight(def, kw) + "</div>";
+    if (bullets.length) h += '<div class="block-label">核心原理</div><ul>' + bullets.map(function (b) { return "<li>" + highlight(b, kw) + "</li>"; }).join("") + "</ul>";
+    if (relations.length) h += "<div class='src'>关联：" + relations.map(esc).join("；") + "</div>";
+    if (pitfalls.length) h += '<div class="pitfall">⚠️ 易错：' + pitfalls.map(function (x) { return highlight(x, kw); }).join("；") + "</div>";
     h += fmtSources(p.sources);
     h += pointActions(p);
     var note = state.notes[p.id];
@@ -213,28 +266,32 @@
   }
 
   // ---------- 搜索 ----------
+  function doSearch(kw) { nav("search"); setTimeout(function () { renderSearch(kw); }, 10); }
   function buildIndex() {
     var idx = [];
     POINTS.forEach(function (p) {
-      idx.push({ type: "知识点", id: p.id, title: p.title, text: [p.definition, (p.bullets || []).join(" "), (p.pitfalls || []).join(" ")].join(" "), chapter: p.chapterTitle, source: p.sources, point: p });
+      idx.push({ type: "知识点", id: p.id, title: p.title, text: [p.definition || "", (p.bullets || []).join(" "), (p.pitfalls || []).join(" ")].join(" "), chapter: p.chapterTitle, source: p.sources, point: p });
     });
     FORMULAS.forEach(function (f) {
-      idx.push({ type: "公式", id: f.id, title: f.name, text: [f.expr, f.symbols.map(function (s) { return s.s + " " + s.m; }).join(" "), f.meaning, f.condition].join(" "), chapter: chapterOfFormula(f), source: f.source, formula: f });
+      idx.push({ type: "公式", id: f.id, title: f.name, text: [f.expr || "", (f.symbols || []).map(function (s) { return s.s + " " + s.m; }).join(" "), f.meaning || "", f.condition || ""].join(" "), chapter: chapterOfFormula(f), source: f.source, formula: f });
     });
     GLOSSARY.forEach(function (g) {
       idx.push({ type: "概念", id: g.term, title: g.term, text: g.def, chapter: chapterOf(g.chapter), source: [], glossary: g });
     });
     TEACHERS.forEach(function (t) {
-      idx.push({ type: "老师重点", id: t.id, title: t.category + "：" + t.text.slice(0, 20), text: t.text, chapter: chapterOf(t.chapter), source: [{ type: "录音", file: t.source, loc: t.ts }], teacher: t });
+      idx.push({ type: "老师重点", id: t.id, title: t.category + "：" + (t.text || "").slice(0, 20), text: t.text || "", chapter: chapterOf(t.chapter), source: [{ type: "录音", file: t.source, loc: t.ts }], teacher: t });
     });
     TRANSCRIPT.segments.forEach(function (s, i) {
-      idx.push({ type: "录音转写", id: "tx" + i, title: "录音 " + s.ts, text: s.text, chapter: "课堂录音", source: [{ type: "录音", file: TRANSCRIPT.meta.title, loc: s.ts }], tx: s });
+      idx.push({ type: "录音转写", id: "tx" + i, title: "录音 " + s.ts, text: s.text || "", chapter: "课堂录音", source: [{ type: "录音", file: TRANSCRIPT.meta.title, loc: s.ts }], tx: s });
     });
     TEXTBOOK.forEach(function (b) {
-      idx.push({ type: "教材", id: b.id, title: b.title, text: b.text, chapter: b.chapterTitle, source: [{ type: "教材", file: "《激光原理及应用》第四版 陈家璧", loc: "p" + b.page }], tb: b });
+      idx.push({ type: "教材", id: b.id, title: b.title, text: b.text || "", chapter: b.chapterTitle, source: [{ type: "教材", file: "《激光原理及应用》第四版 陈家璧", loc: "p" + b.page }], tb: b });
     });
     HOMEWORK.items.forEach(function (h) {
-      idx.push({ type: "作业题", id: "hw" + h.no, title: "作业" + h.no + "（" + h.type + "）", text: h.text, chapter: chapterOf(h.chapter), source: [{ type: "作业", file: HOMEWORK.file, loc: "课堂作业" }], hw: h });
+      idx.push({ type: "作业题", id: "hw" + h.no, title: "作业" + h.no + "（" + h.type + "）", text: h.text || "", chapter: chapterOf(h.chapter), source: [{ type: "作业", file: HOMEWORK.file, loc: "课堂作业" }], hw: h });
+    });
+    QUIZ.forEach(function (q) {
+      idx.push({ type: "题目", id: q.id, title: q.question || "", text: [q.question || "", q.answer || "", q.topic || ""].join(" "), chapter: chapterOf(q.chapter), source: [{ type: q.source, file: q.ref || "", loc: q.type || "" }], quiz: q });
     });
     return idx;
   }
@@ -262,8 +319,8 @@
     INDEX.forEach(function (it) {
       if (filters && filters.chapter && filters.chapter !== "all" && it.chapter !== chapterTitleOf(filters.chapter)) return;
       if (filters && filters.type && filters.type !== "all" && it.type !== filters.type) return;
-      var norm = function (s) { return s.replace(/\s+/g, ""); };
-      var title = norm(it.title.toLowerCase()), hay = norm(it.title + " " + it.text).toLowerCase();
+      var norm = function (s) { return (s || "").replace(/\s+/g, ""); };
+      var title = norm(it.title || ""), hay = norm((it.title || "") + " " + (it.text || "")).toLowerCase();
       var score = 0;
       kws.forEach(function (k) {
         k = norm(k);
@@ -280,7 +337,7 @@
 
   function renderSearch(preQ) {
     var q = preQ || "";
-    var typeOpts = ["all", "知识点", "教材", "公式", "概念", "老师重点", "作业题", "录音转写"].map(function (t) { return '<option value="' + t + '">' + (t === "all" ? "全部来源" : t) + "</option>"; }).join("");
+    var typeOpts = ["all", "知识点", "教材", "公式", "概念", "老师重点", "作业题", "题目", "录音转写"].map(function (t) { return '<option value="' + t + '">' + (t === "all" ? "全部来源" : t) + "</option>"; }).join("");
     var chapOpts = ["all"].concat(CHAPTERS.map(function (c) { return c.id; })).map(function (id) {
       return '<option value="' + id + '">' + (id === "all" ? "全部章节" : "第" + CHAPTERS.find(function (x) { return x.id === id; }).no + "章 " + chapterOf(id)) + "</option>";
     }).join("");
@@ -302,7 +359,7 @@
         return '<div class="result" data-id="' + esc(it.id) + '" data-type="' + esc(it.type) + '">' +
           '<div class="point-title">[' + esc(it.type) + "] " + highlight(it.title, qInput.value) + "</div>" +
           '<div class="src">' + esc(it.chapter) + "</div>" +
-          '<div>' + highlight(it.text.slice(0, 160), qInput.value) + (it.text.length > 160 ? "…" : "") + "</div>" +
+          '<div>' + highlight((it.text || "").slice(0, 160), qInput.value) + ((it.text || "").length > 160 ? "…" : "") + "</div>" +
           fmtSources(it.source) + "</div>";
       }).join("");
       box.querySelectorAll(".result").forEach(function (n) {
@@ -310,6 +367,7 @@
           var id = n.dataset.id, type = n.dataset.type;
           if (type === "知识点") openPoint(id);
           else if (type === "公式") nav("formulas"), setTimeout(function () { var f = document.getElementById("f-" + id); if (f) f.scrollIntoView({ block: "center" }); }, 50);
+          else if (type === "题目") nav("quiz");
           else if (type === "老师重点") nav("teacher");
           else if (type === "录音转写") nav("sources");
           else if (type === "教材" || type === "作业题") nav("knowledge");
@@ -331,8 +389,8 @@
       html += '<h2>' + esc(c) + "</h2>";
       items.forEach(function (t) {
         var conf = t.confidence === "direct" ? '<span class="badge master">明确</span>' : '<span class="badge warn">归纳</span>';
-        html += '<div class="point"><div class="point-head"><div class="point-title">' + esc(t.text) + "</div>" + conf + "</div>" +
-          '<div class="src">' + esc(chapterOf(t.chapter)) + (t.ts ? " · 录音 " + esc(t.ts) : "") + " · " + esc(t.source) + "</div></div>";
+        html += '<div class="point"><div class="point-head"><div class="point-title">' + esc(t.text || "") + "</div>" + conf + "</div>" +
+          '<div class="src">' + esc(chapterOf(t.chapter)) + (t.ts ? " · 录音 " + esc(t.ts) : "") + (t.source ? " · " + esc(t.source) : "") + "</div></div>";
       });
     });
     content.innerHTML = html;
@@ -345,18 +403,22 @@
     function draw(q) {
       var list = FORMULAS.filter(function (f) {
         if (!q) return true;
-        return (f.name + f.expr + f.meaning + f.symbols.map(function (s) { return s.s + s.m; }).join(" ")).toLowerCase().indexOf(q.toLowerCase()) >= 0;
+        return (f.name + f.expr + (f.meaning || "") + (f.symbols || []).map(function (s) { return s.s + s.m; }).join(" ")).toLowerCase().indexOf(q.toLowerCase()) >= 0;
       });
       box.innerHTML = list.map(function (f) {
+        var syms = (f.symbols || []).map(function (s) { return "<li><b>" + esc(s.s) + "</b>：" + esc(s.m) + "</li>"; }).join("");
         return '<div class="point" id="f-' + f.id + '"><div class="point-head"><div class="point-title">' + esc(f.name) + "</div><span class='badge'>" + esc(chapterOf(f.chapter)) + "</span></div>" +
-          '<div class="formula">' + esc(f.expr) + "</div>" +
-          "<ul>" + f.symbols.map(function (s) { return "<li><b>" + esc(s.s) + "</b>：" + esc(s.m) + "</li>"; }).join("") + "</ul>" +
+          '<div class="math math-display" data-latex="' + esc(f.latex || "") + '">' + esc(f.expr) + "</div>" +
+          "<ul>" + syms + "</ul>" +
           (f.condition ? "<div class='src'>适用条件：" + esc(f.condition) + "</div>" : "") +
           (f.unit ? "<div class='src'>单位：" + esc(f.unit) + "</div>" : "") +
           (f.meaning ? "<div>" + esc(f.meaning) + "</div>" : "") +
+          (f.application ? "<div class='src'>应用场景：" + esc(f.application) + "</div>" : "") +
+          (f.example ? "<div class='src'>典型示例：" + esc(f.example) + "</div>" : "") +
           (f.derivation ? "<div class='src'>推导：" + esc(f.derivation) + "</div>" : "") +
           fmtSources(f.source) + "</div>";
       }).join("") || '<div class="empty">无匹配公式。</div>';
+      renderMath(box);
     }
     document.getElementById("fSearch").oninput = function () { draw(this.value.trim()); };
     draw("");
@@ -383,15 +445,30 @@
       var ev = res.map(function (r) {
         var it = r.it;
         return '<div class="evidence"><div class="point-title">[' + esc(it.type) + "] " + esc(it.title) + "</div>" +
-          "<div>" + esc(it.text.slice(0, 220)) + "</div>" + fmtSources(it.source) + "</div>";
+          "<div>" + esc((it.text || "").slice(0, 220)) + "</div>" + fmtSources(it.source) + "</div>";
       }).join("");
       var points = res.filter(function (r) { return r.it.type === "知识点"; }).map(function (r) { return r.it.point; });
-      var ans = "<h3>可参考的作答要点</h3><ul>" + points.slice(0, 5).map(function (p) {
+      var formulaRefs = res.filter(function (r) { return r.it.type === "公式"; }).map(function (r) { return r.it.formula; }).filter(Boolean);
+      var typeTip = {
+        "名词解释": "先给出简明定义，再补充关键特征、条件与区别。",
+        "简答题": "按原理要点逐条展开，结合分值把过程写充分。",
+        "论述题": "分层阐述背景、原理、结论与意义，条理清晰。",
+        "计算题": "先列已知条件与所用公式，再代入数据、标注单位，写出结果并核对量纲。",
+        "原理分析题": "说明物理过程与因果关系，结合相关概念解释。",
+        "综合应用题": "串联相关概念与原理，联系实际场景给出结论。"
+      }[type] || "结合本机资料要点组织答案。";
+      var ans = '<div class="src">作答思路（' + esc(type) + "）：" + esc(typeTip) + "</div>";
+      ans += "<h3>可参考的作答要点</h3><ul>" + points.slice(0, 5).map(function (p) {
         var lines = [];
         if (p.definition) lines.push(p.definition);
         (p.bullets || []).slice(0, 3).forEach(function (b) { lines.push(b); });
         return "<li><b>" + esc(p.title) + "</b>：" + lines.map(esc).join("；") + "</li>";
       }).join("") + "</ul>";
+      if (formulaRefs.length) {
+        ans += "<h3>可引用的公式依据</h3><ul>" + formulaRefs.map(function (f) {
+          return "<li><b>" + esc(f.name) + "</b>：" + esc(f.expr) + "</li>";
+        }).join("") + "</ul>";
+      }
       out.innerHTML = '<div class="answer-box"><div class="src">题型：' + esc(type) + " ｜ 题目：" + esc(q) + "</div>" + ans +
         '<h3>资料依据（点击可定位）</h3>' + ev +
         '<div class="src" style="margin-top:8px;">提示：以上要点均来自本机资料；计算类题目请另核对公式速查与课件原件符号，简答/论述需结合分值展开完整原理。</div></div>';
@@ -401,6 +478,81 @@
     }
     document.getElementById("aqBtn").onclick = run;
     document.getElementById("aq").onkeydown = function (e) { if (e.key === "Enter") run(); };
+  }
+
+  // ---------- 题目专区 ----------
+  var QUIZ_TYPES = ["选择题", "填空题", "简答题", "计算题", "综合分析题"];
+  function quizSourceBadge(src) {
+    var map = { "课堂作业": "master", "课件例题": "master", "教材习题": "warn", "生成练习": "warn" };
+    return '<span class="badge ' + (map[src] || "") + '">' + esc(src) + "</span>";
+  }
+  function renderQuiz() {
+    var fType = "all", fChap = "all", fKw = "";
+    var typeOpts = ["all"].concat(QUIZ_TYPES).map(function (t) { return '<option value="' + t + '">' + (t === "all" ? "全部题型" : t) + "</option>"; }).join("");
+    var chapOpts = ["all"].concat(CHAPTERS.map(function (c) { return c.id; })).map(function (id) {
+      var c = CHAPTERS.find(function (x) { return x.id === id; });
+      return '<option value="' + id + '">' + (id === "all" ? "全部章节" : "第" + c.no + "章 " + c.title) + "</option>";
+    }).join("");
+
+    content.innerHTML = '<h1>题目专区</h1>' +
+      '<div class="src">题目按题型、章节分类；来源严格区分课堂作业、课件例题、教材习题与生成练习。生成练习的答案为参考答案，非老师标准答案；资料未提供答案的题目已如实标注。</div>' +
+      '<div class="toolbar"><select id="qType">' + typeOpts + "</select><select id=\"qChap\">" + chapOpts + '</select><input id="qKw" placeholder="关键词搜索题干 / 知识点…"></div>' +
+      '<div id="qStat" class="meta-mini" style="margin-bottom:10px;"></div><div id="qList"></div>';
+
+    var box = document.getElementById("qList"), stat = document.getElementById("qStat");
+    function draw() {
+      var list = QUIZ.filter(function (q) {
+        if (fType !== "all" && q.type !== fType) return false;
+        if (fChap !== "all" && q.chapter !== fChap) return false;
+        if (fKw) {
+          var hay = (q.question + " " + (q.options || []).join(" ") + " " + q.answer + " " + q.topic).toLowerCase();
+          if (hay.indexOf(fKw.toLowerCase()) < 0) return false;
+        }
+        return true;
+      });
+      var byType = {};
+      QUIZ.forEach(function (q) { (byType[q.type] = byType[q.type] || []).push(q); });
+      stat.textContent = "共 " + list.length + " 题；" + QUIZ_TYPES.map(function (t) { return t + " " + (byType[t] || []).length; }).join("，");
+      if (!list.length) { box.innerHTML = '<div class="empty">当前筛选下暂无题目。</div>'; return; }
+      box.innerHTML = list.map(function (q) {
+        var fav = state.favs.includes(q.id), mas = state.mastered.includes(q.id);
+        var opts = (q.options || []).map(function (o) { return "<li>" + esc(o) + "</li>"; }).join("");
+        var keys = (q.keyPoints || []).map(function (k) { return "<li>" + esc(k) + "</li>"; }).join("");
+        return '<div class="point q-card" id="' + esc(q.id) + '">' +
+          '<div class="point-head"><div>' +
+            '<span class="badge">' + esc(q.type) + "</span> " + quizSourceBadge(q.source) +
+            ' <span class="badge">' + esc(chapterOf(q.chapter)) + "</span></div>" +
+          '<div class="actions">' +
+            '<button class="btn-ghost" data-qact="fav" data-qid="' + esc(q.id) + '">' + (fav ? "⭐ 已收藏" : "☆ 收藏") + "</button>" +
+            '<button class="btn-ghost" data-qact="master" data-qid="' + esc(q.id) + '">' + (mas ? "✅ 已掌握" : "标记掌握") + "</button>" +
+          "</div></div>" +
+          '<div class="q-topic">知识点：' + esc(q.topic) + "</div>" +
+          '<div class="q-question">' + esc(q.question) + "</div>" +
+          (opts ? "<ul>" + opts + "</ul>" : "") +
+          "<details class=\"q-detail\"><summary>查看答案与解析</summary>" +
+            (q.answer ? '<div class="def">参考答案：' + esc(q.answer) + "</div>" : "") +
+            (keys ? "<div><b>答题要点：</b><ul>" + keys + "</ul></div>" : "") +
+            (q.analysis ? '<div class="src">解析：' + esc(q.analysis) + "</div>" : "") +
+            (q.ref ? '<div class="src">依据：' + esc(q.ref) + "</div>" : "") +
+            (q.note ? '<div class="src-note">备注：' + esc(q.note) + "</div>" : "") +
+          "</details></div>";
+      }).join("");
+      bindQuizActions(box);
+    }
+    function bindQuizActions(scope) {
+      scope.querySelectorAll("[data-qact]").forEach(function (b) {
+        b.onclick = function () {
+          var id = b.dataset.qid, act = b.dataset.qact;
+          if (act === "fav") { var i = state.favs.indexOf(id); i >= 0 ? state.favs.splice(i, 1) : state.favs.push(id); save(); }
+          else if (act === "master") { var j = state.mastered.indexOf(id); j >= 0 ? state.mastered.splice(j, 1) : state.mastered.push(id); save(); }
+          draw();
+        };
+      });
+    }
+    document.getElementById("qType").onchange = function () { fType = this.value; draw(); };
+    document.getElementById("qChap").onchange = function () { fChap = this.value; draw(); };
+    document.getElementById("qKw").oninput = function () { fKw = this.value.trim(); draw(); };
+    draw();
   }
 
   // ---------- 资料中心 ----------
@@ -437,13 +589,31 @@
 
   // ---------- 考前速查 ----------
   function renderQuick() {
-    var html = '<h1>考前速查（紧凑模式）</h1>';
-    html += '<h2>核心概念</h2><table><tr><th>术语</th><th>定义</th></tr>' +
+    var html = '<h1>考前速查（按章节整理）</h1>';
+    CHAPTERS.forEach(function (c) {
+      var pts = POINTS.filter(function (p) { return p.chapterId === c.id; });
+      var gl = GLOSSARY.filter(function (g) { return g.chapter === c.id; });
+      var fs = FORMULAS.filter(function (f) { return f.chapter === c.id; });
+      var tch = TEACHERS.filter(function (t) { return t.chapter === c.id && ["强调重点", "易错点"].indexOf(t.category) >= 0; });
+      html += '<details class="chapter-card card" open><summary class="chapter-head"><span>第' + c.no + "章 " + esc(c.title) + '</span><span class="badge">' + pts.length + " 点</span></summary>";
+      if (gl.length) {
+        html += '<div class="block-label">高频概念</div><ul>' + gl.map(function (g) { return "<li><b>" + esc(g.term) + "</b>：" + esc(g.def) + "</li>"; }).join("") + "</ul>";
+      }
+      if (fs.length) {
+        html += '<div class="block-label">重要公式</div>' + fs.map(function (f) {
+          return '<div class="math math-display" data-latex="' + esc(f.latex || "") + '">' + esc(f.expr) + "</div>" + '<div class="src">' + esc(f.name) + "</div>";
+        }).join("");
+      }
+      if (tch.length) {
+        html += '<div class="block-label">强调与易错</div><ul>' + tch.map(function (t) { return "<li>" + esc(t.text) + (t.ts ? "（" + esc(t.ts) + "）" : "") + "</li>"; }).join("") + "</ul>";
+      }
+      html += "</details>";
+    });
+    html += '<h2>全部核心概念</h2><table><tr><th>术语</th><th>定义</th></tr>' +
       GLOSSARY.map(function (g) { return "<tr><td><b>" + esc(g.term) + "</b></td><td>" + esc(g.def) + "</td></tr>"; }).join("") + "</table>";
-    html += '<h2>高频公式</h2><div class="formula">' + FORMULAS.map(function (f) { return "<b>" + esc(f.name) + "</b>：" + esc(f.expr); }).join("<br>") + "</div>";
     html += '<h2>老师强调与易错</h2><ul>' + TEACHERS.filter(function (t) { return ["强调重点", "易错点", "考试提示", "复习建议"].indexOf(t.category) >= 0; }).map(function (t) { return "<li>[" + esc(t.category) + "] " + esc(t.text) + (t.ts ? "（" + esc(t.ts) + "）" : "") + "</li>"; }).join("") + "</ul>";
-    html += '<h2>章节索引</h2><ul>' + CHAPTERS.map(function (c) { return "<li><b>第" + c.no + "章 " + esc(c.title) + "</b>：" + (c.sections || []).map(function (s) { return esc(s.title); }).join("、") + "</li>"; }).join("") + "</ul>";
     content.innerHTML = html;
+    renderMath(content);
   }
 
   // ---------- 我的复习 ----------
@@ -467,8 +637,13 @@
         return "<tr><td>" + esc(x.c.title) + "</td><td>" + x.m + "/" + x.total + "</td><td>" + pct + "%</td></tr>";
       }).join("") + "</table>";
 
-    html += '<h2>收藏的知识点</h2>' + (favs.map(function (id) { var p = pointById(id); return p ? '<div class="result" data-point="' + p.id + '"><div class="point-title">' + esc(p.title) + '</div><div class="src">' + esc(p.chapterTitle) + "</div></div>" : ""; }).join("") || '<div class="empty">暂无收藏。</div>');
-    html += '<h2>个人笔记</h2>' + Object.keys(state.notes).map(function (id) { var p = pointById(id); return '<div class="point"><div class="point-title">' + esc(p ? p.title : id) + '</div><div>' + esc(state.notes[id]) + "</div></div>"; }).join("") || '<div class="empty">暂无笔记。</div>';
+    html += '<h2>收藏的内容</h2>' + (favs.map(function (id) {
+      var p = pointById(id), q = quizById(id);
+      if (p) return '<div class="result" data-point="' + p.id + '"><div class="point-title">' + esc(p.title) + '</div><div class="src">' + esc(p.chapterTitle) + "</div></div>";
+      if (q) return '<div class="result"><div class="point-title">' + esc(q.question) + '</div><div class="src">题目 · ' + esc(chapterOf(q.chapter)) + " · " + esc(q.source) + "</div></div>";
+      return "";
+    }).join("") || '<div class="empty">暂无收藏。</div>');
+    html += '<h2>个人笔记</h2>' + Object.keys(state.notes).map(function (id) { var p = findAny(id); return '<div class="point"><div class="point-title">' + esc(p ? p.title || p.question : id) + '</div><div>' + esc(state.notes[id]) + "</div></div>"; }).join("") || '<div class="empty">暂无笔记。</div>';
     html += '<h2>错题记录</h2><div class="toolbar"><input id="mq" placeholder="题目"><input id="ma" placeholder="备注/错误原因"><button class="btn-ghost" id="mAdd">添加</button></div><div id="mList"></div>';
     html += '<h2>数据管理</h2><div class="actions"><button class="btn-ghost" id="expBtn">导出复习数据 (JSON)</button><button class="btn-ghost" id="impBtn">导入/恢复数据</button><input type="file" id="impFile" accept="application/json" hidden></div>';
     content.innerHTML = html;
@@ -510,6 +685,7 @@
       case "home": renderHome(); break;
       case "knowledge": renderKnowledge(); break;
       case "search": renderSearch(); break;
+      case "quiz": renderQuiz(); break;
       case "teacher": renderTeacher(); break;
       case "formulas": renderFormulas(); break;
       case "assistant": renderAssistant(); break;

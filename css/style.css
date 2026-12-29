@@ -99,3 +99,33 @@ details > summary { cursor:pointer; font-weight:600; padding:8px 0; }
   #menuBtn { display:inline-block; }
   #content { padding:14px; }
 }
+
+/* KaTeX 公式 */
+.math { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.math-display { display: block; text-align: center; margin: 10px 0; padding: 6px 4px; }
+.math .katex { font-size: 1.05em; }
+
+/* 来源标签 */
+.src-tag { display:inline-block; border-radius:6px; padding:0 6px; font-size:11px; margin-right:4px; }
+.src-tag.src-大纲 { background:#e8f0fe; color:#1e40af; }
+.src-tag.src-课件 { background:#e6f4ea; color:#0f766e; }
+.src-tag.src-教材 { background:#fef3e7; color:#b45309; }
+.src-tag.src-录音 { background:#f0ebfc; color:#6d28d9; }
+.src-tag.src-整理 { background:#f1f5f9; color:#64748b; }
+.src-note { color:#b45309; font-size:12px; }
+
+/* 知识点子结构标签 */
+.sub-label { display:inline-block; font-weight:600; color:var(--accent-2); margin-right:8px; }
+.block-label { font-weight:600; color:var(--text-2); margin:8px 0 4px; }
+
+/* 题目专区 */
+.q-card { border-left:3px solid var(--accent); }
+.q-topic { color:var(--text-2); font-size:12px; margin:4px 0; }
+.q-question { font-weight:600; margin:6px 0; }
+.q-detail { margin-top:8px; }
+.q-detail summary { cursor:pointer; color:var(--accent); font-weight:600; }
+.q-card .actions { margin-top:8px; }
+
+/* 来源徽章配色 */
+.badge.master { color:var(--ok); border-color:var(--ok); }
+.badge.warn { color:var(--warn); border-color:var(--warn); }
