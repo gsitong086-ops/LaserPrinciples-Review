@@ -7,9 +7,31 @@ Thumbs.db
 
 # 大体积原始抽取中间产物（站点运行不依赖，可由 scripts/ 脚本重新生成；
 # 教材索引与课程数据已内联在 js/ 目录，随版本管理）
-data/raw/教材_课本全文.txt
-data/raw/textbook_sections.json
-data/raw/_index.json
+# data/raw 含课件/教材抽取文本、原始作业、私人录音转写与个人实验报告，不公开入库
+data/raw/
+data/transcript.json
+
+# 本地导出的复习资料成品（Word/PDF/中间数据）；公开下载副本放在 docs/
+output/
 
 # 本地导出的个人数据（收藏/笔记/错题），不入库
 *.local.json
+
+# 含私人录音标识的本地一次性脚本，不入库
+scripts/parse_transcript.py
+# 历史一次性抽取/生成脚本（含旧会话本地路径），不再随版本管理
+scripts/dump.py
+scripts/extract.py
+scripts/extract_new.py
+scripts/gen_sources.py
+scripts/gen_textbook_index.py
+scripts/gen_transcript_js.py
+scripts/validate.js
+scripts/probe_*.py
+scripts/probe_*.js
+scripts/hw_docx_dump.py
+scripts/render_pdf.py
+scripts/scan_fig.py
+scripts/export_pptx.ps1
+scripts/render_ch5.py
+scripts/probe_ch5_pdf.py

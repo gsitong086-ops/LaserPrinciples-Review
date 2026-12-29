@@ -3,10 +3,7 @@ window.KB_TRANSCRIPT = {
   "meta": {
     "title": "激光原理课程期末串讲答疑会",
     "date": "2026-12-28 15:47-16:06",
-    "duration": "18分41秒",
-    "recording_id": "录音标识已脱敏",
-    "minute_token": "令牌已脱敏",
-    "note_url": "私有文档链接已脱敏"
+    "duration": "18分41秒"
   },
   "chapters": [
     {

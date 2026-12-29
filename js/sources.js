@@ -316,7 +316,7 @@ window.KB_SOURCES = [
     "reason": "题目配图与手写解答在 docx 图片中，当前未做 OCR；答案以课堂讲解与教材为准"
   },
   {
-    "file": "录音：激光原理课程期末串讲答疑会（record_id 录音标识已脱敏）",
+    "file": "录音：激光原理课程期末串讲答疑会",
     "type": "课堂录音与转写",
     "ext": "audio+txt",
     "size": 0,

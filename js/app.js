@@ -47,6 +47,7 @@
     return e;
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function stripAns(t) { return String(t == null ? "" : t).replace(/^参考答案[（(][^）)]*[)）]\s*：?/, "").replace(/^参考答案\s*：?/, ""); }
   function escapeReg(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 
   // ---- 行内数学量名 → KaTeX 排版映射（多字母下标用 \mathrm；未列入的单字母下标走通用兜底） ----
@@ -55,14 +56,23 @@
     "e_p": "E_p", "p_peak": "P_{\\mathrm{peak}}", "p_avg": "P_{\\mathrm{avg}}",
     "i_peak": "I_{\\mathrm{peak}}", "g_th": "G_{\\mathrm{th}}", "i_s": "I_s",
     "m_l": "m_l", "m_s": "m_s", "n_i": "n_i", "g_i": "g_i", "z_r": "z_R",
-    "e_g": "E_g", "t_m": "T_m", "m_mn": "M_{mn}", "m_y": "M_y", "i_p": "I_p"
+    "e_g": "E_g", "t_m": "T_m", "m_mn": "M_{mn}", "m_y": "M_y", "i_p": "I_p",
+    "ν_q": "\\nu_q", "ν_f": "\\nu_F", "ν_n": "\\nu_N", "ν_c": "\\nu_C", "ν_d": "\\nu_D",
+    "τ_r": "\\tau_R", "δ_d": "\\delta_d", "ω_m": "\\omega_m", "τ_c": "\\tau_c",
+    "ν_m": "\\nu_m", "λ_m": "\\lambda_m"
   };
+  var GREEK = { "ν": "\\nu", "τ": "\\tau", "δ": "\\delta", "ω": "\\omega", "λ": "\\lambda" };
   var MATH_TOKENS = Object.keys(MATH_MAP).sort(function (a, b) { return b.length - a.length; });
-  var MATH_RE = new RegExp(MATH_TOKENS.map(escapeReg).concat(["[A-Za-z]_[A-Za-z0-9]"]).join("|"), "g");
+  var MATH_RE = new RegExp(MATH_TOKENS.map(escapeReg).concat(["[A-Za-z\\u0370-\\u03FF]_[A-Za-z0-9]"]).join("|"), "g");
   function mathSpan(token) {
-    var latex = MATH_MAP[token.toLowerCase()];
-    if (!latex && /^[A-Za-z]_[A-Za-z0-9]$/.test(token)) latex = token[0] + "_{" + token[2] + "}";
-    if (!latex) latex = token;
+    var low = token.toLowerCase();
+    var latex = MATH_MAP[low];
+    if (!latex) {
+      var gk = GREEK[token[0]];
+      if (gk && /^.\[A-Za-z0-9]$/.test(token)) latex = gk + "_{" + token[2] + "}";
+      else if (/^[A-Za-z]_[A-Za-z0-9]$/.test(token)) latex = token[0] + "_{" + token[2] + "}";
+      if (!latex) latex = token;
+    }
     return '<span class="math math-inline" data-latex="' + esc(latex) + '">' + esc(token) + "</span>";
   }
   function plainRich(text, kw) { return highlight(text, kw); }
@@ -80,7 +90,28 @@
     return out;
   }
 
-  // 来源类型分级标签：大纲定范围、课件体现课堂重点、教材用于核对；自整理笔记降为辅助归纳
+  // 图片放大灯箱
+  function ensureLightbox() {
+    var lb = document.getElementById("lightbox");
+    if (lb) return lb;
+    lb = document.createElement("div");
+    lb.id = "lightbox";
+    lb.innerHTML = '<button class="lb-close" aria-label="关闭">×</button><img alt=""><div class="lb-cap"></div>';
+    document.body.appendChild(lb);
+    lb.querySelector(".lb-close").onclick = function () { lb.classList.remove("open"); };
+    lb.onclick = function (e) { if (e.target === lb) lb.classList.remove("open"); };
+    return lb;
+  }
+  function bindLightbox(scope) {
+    var lb = ensureLightbox();
+    (scope || document).querySelectorAll("img[data-cap]").forEach(function (img) {
+      img.onclick = function () {
+        lb.querySelector("img").src = img.src;
+        lb.querySelector(".lb-cap").textContent = img.dataset.cap || "";
+        lb.classList.add("open");
+      };
+    });
+  }
   var SRC_LABEL = {
     "大纲": "课程大纲",
     "课件": "老师课件",
@@ -241,14 +272,38 @@
     return h;
   }
 
-  function renderKnowledge(kw) {
-    kw = kw || "";
-    var html = '<h1>章节知识库</h1><div class="toolbar"><input id="kbFilter" placeholder="在本知识库内筛选知识点…" value="' + esc(kw) + '"></div>';
+  // ---------- 知识库：章节独立选择 ----------
+  var kbChapter = "all";
+  function renderFigures(figs) {
+    if (!figs || !figs.length) return "";
+    return '<div class="fig-grid">' + figs.map(function (f) {
+      return '<figure class="fig-card">' +
+        '<div class="fig-img-wrap"><img src="' + esc(f.src) + '" alt="' + esc(f.title) + '" data-cap="' + esc(f.title) + '"></div>' +
+        '<figcaption><div class="fig-title">' + esc(f.title) + "</div>" +
+        '<div class="fig-caption">' + richText(f.caption || "") + "</div>" +
+        '<div class="fig-src">来源：' + esc(f.source || "") + "</div></figcaption></figure>";
+    }).join("") + "</div>";
+  }
+
+  function renderKnowledge() {
+    var kw = "";
+    var bar = '<div class="chap-bar" id="kbChapBar">';
+    bar += '<button class="chap-btn' + (kbChapter === "all" ? " active" : "") + '" data-chap="all">全部章节</button>';
     CHAPTERS.forEach(function (ch) {
+      var pts = POINTS.filter(function (p) { return p.chapterId === ch.id; }).length;
+      bar += '<button class="chap-btn' + (kbChapter === ch.id ? " active" : "") + '" data-chap="' + ch.id + '">第' + ch.no + "章 " + esc(ch.title) + ' <span class="chap-count">(' + pts + ")</span></button>";
+    });
+    bar += "</div>";
+
+    var html = '<h1>章节知识库</h1>' + bar +
+      '<div class="toolbar"><input id="kbFilter" placeholder="在当前章节内筛选知识点…"></div>';
+
+    var shown = CHAPTERS.filter(function (ch) { return kbChapter === "all" || ch.id === kbChapter; });
+    shown.forEach(function (ch) {
       var pts = POINTS.filter(function (p) { return p.chapterId === ch.id; });
-      var note = "";
       html += '<details class="chapter-card card" open><summary class="chapter-head"><span>第' + ch.no + "章 " + esc(ch.title) + "</span><span class='badge'>" + pts.length + " 点</span></summary>";
       if (ch.objective) html += '<div class="src" style="margin:6px 0;">教学要求：' + esc(ch.objective) + "</div>";
+      html += renderFigures(ch.figures);
       var sections = ch.sections || [];
       sections.forEach(function (sec) {
         var secPts = pts.filter(function (p) { return p.sectionId === sec.id; });
@@ -259,20 +314,26 @@
       html += "</details>";
     });
     content.innerHTML = html;
+
+    content.querySelectorAll("#kbChapBar .chap-btn").forEach(function (b) {
+      b.onclick = function () { kbChapter = b.dataset.chap; renderKnowledge(); };
+    });
     var kbFilter = document.getElementById("kbFilter");
     kbFilter.oninput = function () {
-      var q = kbFilter.value.trim();
+      var q = kbFilter.value.trim().toLowerCase();
       document.querySelectorAll(".point").forEach(function (p) {
-        p.style.display = (!q || p.textContent.toLowerCase().indexOf(q.toLowerCase()) >= 0) ? "" : "none";
+        p.style.display = (!q || p.textContent.toLowerCase().indexOf(q) >= 0) ? "" : "none";
       });
     };
     bindPointActions(content);
+    bindLightbox(content);
     renderMath(content);
   }
 
   function openPoint(id) {
-    nav("knowledge");
     var p = pointById(id);
+    if (p) kbChapter = p.chapterId;
+    nav("knowledge");
     if (!p) return;
     addRecent(id);
     var node = document.getElementById("pt-" + id);
@@ -517,7 +578,7 @@
   // ---------- 题目专区 ----------
   var QUIZ_TYPES = ["选择题", "填空题", "简答题", "计算题", "综合分析题"];
   function quizSourceBadge(src) {
-    var map = { "课堂作业": "master", "课件例题": "master", "教材习题": "warn", "生成练习": "warn" };
+    var map = { "课堂作业": "master", "课件例题": "master", "教材习题": "warn", "生成练习": "warn", "期中试卷": "master" };
     return '<span class="badge ' + (map[src] || "") + '">' + esc(src) + "</span>";
   }
   function renderQuiz() {
@@ -552,7 +613,7 @@
         var fav = state.favs.includes(q.id), mas = state.mastered.includes(q.id);
         var opts = (q.options || []).map(function (o) { return "<li>" + richText(o) + "</li>"; }).join("");
         var keys = (q.keyPoints || []).map(function (k) { return "<li>" + richText(k) + "</li>"; }).join("");
-        var ans = q.answer ? richText(q.answer).replace(/\n/g, "<br>") : "";
+        var ans = q.answer ? richText(stripAns(q.answer)).replace(/\n/g, "<br>") : "";
         return '<div class="point q-card" id="' + esc(q.id) + '">' +
           '<div class="point-head"><div>' +
             '<span class="badge">' + esc(q.type) + "</span> " + quizSourceBadge(q.source) +
@@ -669,12 +730,21 @@
     });
     frontHtml += "</section>";
 
-    var backHtml = '<section class="a4-page" id="a4Back"><div class="a4-page-tag">反面 · 公式速查 · 方法 · 易错点</div>';
+    var backHtml = '<section class="a4-page" id="a4Back"><div class="a4-page-tag">反面 · 公式 · 名词 · 方法 · 框架 · 易错点</div>';
     backHtml += '<div class="a4-sec"><h3>必背公式</h3><div class="a4-formula-col">' +
       A4.back.formulaIds.map(formulaBlock).join("") + "</div></div>";
+    if (A4.back.glossary && A4.back.glossary.length) {
+      backHtml += '<div class="a4-sec"><h3>名词解释</h3><ul>' + A4.back.glossary.map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ul></div>";
+    }
     backHtml += '<div class="a4-sec"><h3>计算方法</h3><ul>' + A4.back.calcMethods.map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ul></div>";
+    if (A4.back.frameworks && A4.back.frameworks.length) {
+      backHtml += '<div class="a4-sec"><h3>答题框架</h3><ul>' + A4.back.frameworks.map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ul></div>";
+    }
     backHtml += '<div class="a4-sec two-col"><div><h3>易错点</h3><ul>' + A4.back.pitfalls.map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ul></div>";
     backHtml += '<div><h3>答题关键词</h3><ul>' + A4.back.keywords.map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ul></div></div>";
+    if (A4.back.index && A4.back.index.length) {
+      backHtml += '<div class="a4-sec"><h3>教材/课件页码索引</h3><ul>' + A4.back.index.map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ul></div>";
+    }
     backHtml += "</section>";
 
     content.innerHTML =
@@ -682,6 +752,12 @@
       '<div class="src">' + esc(A4.meta.note) + "</div>" +
       '<div class="toolbar"><button class="btn-ghost" id="a4Print">🖨️ 打印 / 导出 PDF</button>' +
       '<span class="src-note">打印：纸张 A4、双面、短边翻转、实际大小（100%）；浏览器“另存为 PDF”即可导出。</span></div>' +
+      '<div class="a4-downloads">' +
+        '<a class="btn-ghost" href="docs/激光原理及应用A4双面考场资料.pdf" download>📄 下载 A4 考场资料 PDF</a>' +
+        '<a class="btn-ghost" href="docs/激光原理及应用完整复习知识库.docx" download>📝 下载完整复习知识库 Word</a>' +
+        '<a class="btn-ghost" href="docs/激光原理及应用A4双面考场资料.docx" download>📝 下载 A4 资料 Word</a>' +
+        '<div class="src-note">两份 Word 均可在 Microsoft Word 中直接编辑修改；PDF 为 A4 双面打印版（共 2 页）。</div>' +
+      '</div>' +
       '<div class="a4-wrap">' + frontHtml + backHtml + "</div>";
     document.getElementById("a4Print").onclick = function () { window.print(); };
     renderMath(content);
