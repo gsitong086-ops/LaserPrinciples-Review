@@ -36,7 +36,7 @@ window.KB_FORMULAS = [
   {
     "id": "f4", "name": "腔几何参数与稳定判据", "chapter": "ch2",
     "expr": "g₁=1−L/R₁，g₂=1−L/R₂；稳定腔：0<g₁g₂<1",
-    "latex": "g_1=1-\\frac{L}{R_1},\\quad g_2=1-\\frac{L}{R_2};\\quad 稳定腔：0<g_1g_2<1",
+    "latex": "g_1=1-\\frac{L}{R_1},\\quad g_2=1-\\frac{L}{R_2};\\quad \\text{稳定腔：}\\ 0<g_1g_2<1",
     "symbols": [{"s": "R₁,R₂", "m": "两镜曲率半径（凹面向腔内为正，凸为负，平面 ∞）"}, {"s": "L", "m": "腔长"}],
     "condition": "g₁g₂<0 或 >1 为非稳腔；g₁g₂=0 或 =1 为临界腔。", "unit": "无量纲", "meaning": "判断傍轴光线能否被腔约束、不横向逸出。",
     "derivation": "由往返光线传输矩阵 T 的迹判据 |A+D|<2 导出。",
@@ -47,7 +47,7 @@ window.KB_FORMULAS = [
   {
     "id": "f5", "name": "阈值增益条件", "chapter": "ch2",
     "expr": "G ≥ G_th（起振）；稳态 G = G_th（增益钳制）",
-    "latex": "G\\ge G_{\\mathrm{th}}\\ (\\text{起振});\\quad 稳态 G=G_{\\mathrm{th}}（增益钳制）",
+    "latex": "G\\ge G_{\\mathrm{th}}\\ (\\text{起振});\\quad \\text{稳态}\\ G=G_{\\mathrm{th}}\\ (\\text{增益钳制})",
     "symbols": [{"s": "G_th", "m": "阈值增益，补偿全部损耗所需的最小增益"}],
     "condition": "往返一次增益须补偿镜面透射、吸收散射、衍射、几何偏折等全部损耗。", "unit": "m⁻¹ 或 cm⁻¹", "meaning": "损耗越小阈值越低，起振越容易、输出越大；稳态增益被饱和钳制在阈值。",
     "derivation": "往返放大倍数等于总损耗倍数。",
