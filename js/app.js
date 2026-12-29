@@ -12,7 +12,7 @@
   var TEXTBOOK = window.KB_TEXTBOOK || [];
   var HOMEWORK = window.KB_HOMEWORK || { file: "", note: "", items: [] };
   var A4 = window.KB_A4 || null;
-  var QUIZ = window.KB_QUIZ || [];
+  var QUIZ = (window.KB_QUIZ || []).concat(window.KB_QUIZ_EXTRA || []);
 
   var POINTS = [];
   CHAPTERS.forEach(function (ch) {
@@ -55,22 +55,28 @@
   var MATH_MAP = {
     "e_p": "E_p", "p_peak": "P_{\\mathrm{peak}}", "p_avg": "P_{\\mathrm{avg}}",
     "i_peak": "I_{\\mathrm{peak}}", "g_th": "G_{\\mathrm{th}}", "i_s": "I_s",
-    "m_l": "m_l", "m_s": "m_s", "n_i": "n_i", "g_i": "g_i", "z_r": "z_R",
+    "m_l": "M_L", "m_s": "M_s", "n_i": "n_i", "g_i": "g_i", "z_r": "z_R",
     "e_g": "E_g", "t_m": "T_m", "m_mn": "M_{mn}", "m_y": "M_y", "i_p": "I_p",
     "ν_q": "\\nu_q", "ν_f": "\\nu_F", "ν_n": "\\nu_N", "ν_c": "\\nu_C", "ν_d": "\\nu_D",
     "τ_r": "\\tau_R", "δ_d": "\\delta_d", "ω_m": "\\omega_m", "τ_c": "\\tau_c",
-    "ν_m": "\\nu_m", "λ_m": "\\lambda_m"
+    "ν_m": "\\nu_m", "λ_m": "\\lambda_m",
+    "w_0": "w_0", "e_f": "E_F", "u_r": "u_R", "a_0": "a_0",
+    "r_1": "R_1", "r_2": "R_2", "g_1": "g_1", "g_2": "g_2",
+    "n_1": "n_1", "n_2": "n_2", "e_1": "E_1", "e_2": "E_2",
+    "i_0": "I_0", "a_nm": "A_{nm}", "v_m": "v_m", "u_q": "u_q", "m_mn": "M_{mn}"
   };
   var GREEK = { "ν": "\\nu", "τ": "\\tau", "δ": "\\delta", "ω": "\\omega", "λ": "\\lambda" };
   var MATH_TOKENS = Object.keys(MATH_MAP).sort(function (a, b) { return b.length - a.length; });
-  var MATH_RE = new RegExp(MATH_TOKENS.map(escapeReg).concat(["[A-Za-z\\u0370-\\u03FF]_[A-Za-z0-9]"]).join("|"), "g");
+  var MATH_RE = new RegExp(MATH_TOKENS.map(escapeReg).concat(["[A-Za-z\\u0370-\\u03FF]_[A-Za-z0-9]+"]).join("|"), "g");
   function mathSpan(token) {
     var low = token.toLowerCase();
     var latex = MATH_MAP[low];
     if (!latex) {
-      var gk = GREEK[token[0]];
-      if (gk && /^.\[A-Za-z0-9]$/.test(token)) latex = gk + "_{" + token[2] + "}";
-      else if (/^[A-Za-z]_[A-Za-z0-9]$/.test(token)) latex = token[0] + "_{" + token[2] + "}";
+      var mm = token.match(/^([A-Za-z\u0370-\u03FF])_([A-Za-z0-9]+)$/);
+      if (mm) {
+        var gk = GREEK[mm[1]];
+        latex = (gk || mm[1]) + "_{" + mm[2] + "}";
+      }
       if (!latex) latex = token;
     }
     return '<span class="math math-inline" data-latex="' + esc(latex) + '">' + esc(token) + "</span>";
@@ -576,7 +582,7 @@
   }
 
   // ---------- 题目专区 ----------
-  var QUIZ_TYPES = ["选择题", "填空题", "简答题", "计算题", "综合分析题"];
+  var QUIZ_TYPES = ["单项选择题", "多项选择题", "填空题", "名词解释", "简答题", "计算题", "综合分析题"];
   function quizSourceBadge(src) {
     var map = { "课堂作业": "master", "课件例题": "master", "教材习题": "warn", "生成练习": "warn", "期中试卷": "master" };
     return '<span class="badge ' + (map[src] || "") + '">' + esc(src) + "</span>";

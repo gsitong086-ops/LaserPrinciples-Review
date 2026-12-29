@@ -128,7 +128,7 @@ window.KB_QUIZ = [
 
   // ---------- 四、生成练习（由本机知识点整理，答案为参考答案，非老师标准答案） ----------
   {
-    "id": "q-gen1", "type": "选择题", "chapter": "ch1", "topic": "受激辐射",
+    "id": "q-gen1", "type": "单项选择题", "chapter": "ch1", "topic": "受激辐射",
     "source": "生成练习",
     "question": "受激辐射产生的光子，与诱发它的入射光子相比，下列说法正确的是：",
     "options": [
@@ -143,7 +143,7 @@ window.KB_QUIZ = [
     "ref": "教材第1章 受激辐射；课件 1.3"
   },
   {
-    "id": "q-gen2", "type": "选择题", "chapter": "ch1", "topic": "粒子数反转",
+    "id": "q-gen2", "type": "单项选择题", "chapter": "ch1", "topic": "粒子数反转",
     "source": "生成练习",
     "question": "产生激光的必要条件之一是粒子数反转，其判据为：",
     "options": [
@@ -158,7 +158,7 @@ window.KB_QUIZ = [
     "ref": "教材第1章 玻尔兹曼分布；课件 1.2"
   },
   {
-    "id": "q-gen3", "type": "选择题", "chapter": "ch3", "topic": "纵模间隔",
+    "id": "q-gen3", "type": "单项选择题", "chapter": "ch3", "topic": "纵模间隔",
     "source": "生成练习",
     "question": "腔内纵模间隔 Δν_q 的表达式为：",
     "options": [
@@ -235,7 +235,7 @@ window.KB_QUIZ = [
 
   // ---------- 补充：选择 / 填空 / 计算 / 综合（生成练习，答案为参考答案，非老师标准答案） ----------
   {
-    "id": "q-gen10", "type": "选择题", "chapter": "ch1", "topic": "自发辐射",
+    "id": "q-gen10", "type": "单项选择题", "chapter": "ch1", "topic": "自发辐射",
     "source": "生成练习",
     "question": "关于自发辐射，下列说法正确的是：",
     "options": [
@@ -250,7 +250,7 @@ window.KB_QUIZ = [
     "ref": "教材第1章 辐射跃迁；课件 1.3"
   },
   {
-    "id": "q-gen11", "type": "选择题", "chapter": "ch2", "topic": "阈值条件",
+    "id": "q-gen11", "type": "单项选择题", "chapter": "ch2", "topic": "阈值条件",
     "source": "生成练习",
     "question": "激光器能够起振的阈值条件是：",
     "options": [
@@ -265,7 +265,7 @@ window.KB_QUIZ = [
     "ref": "教材第2章 阈值条件；课件 2.5"
   },
   {
-    "id": "q-gen12", "type": "选择题", "chapter": "ch3", "topic": "高斯光束衍射极限",
+    "id": "q-gen12", "type": "单项选择题", "chapter": "ch3", "topic": "高斯光束衍射极限",
     "source": "生成练习",
     "question": "基模高斯光束束腰半径 w₀ 与远场发散角 θ₀ 的关系是：",
     "options": [
@@ -280,7 +280,7 @@ window.KB_QUIZ = [
     "ref": "教材第3章 高斯光束；公式 f7"
   },
   {
-    "id": "q-gen13", "type": "选择题", "chapter": "ch5", "topic": "半导体激光器激励方式",
+    "id": "q-gen13", "type": "单项选择题", "chapter": "ch5", "topic": "半导体激光器激励方式",
     "source": "生成练习",
     "question": "半导体激光器通常采用的激励方式是：",
     "options": [
@@ -407,7 +407,7 @@ window.KB_QUIZ = [
 
   // ---------- 五、期中试卷（课堂测试原题，答案已据课件/教材核对） ----------
   {
-    "id": "q-mc1", "type": "选择题", "chapter": "ch1", "topic": "激光产生基本条件",
+    "id": "q-mc1", "type": "单项选择题", "chapter": "ch1", "topic": "激光产生基本条件",
     "source": "期中试卷",
     "question": "激光产生的基本条件是：",
     "options": [
@@ -422,7 +422,7 @@ window.KB_QUIZ = [
     "ref": "期中试卷 选择题1；教材第1章 激光产生条件"
   },
   {
-    "id": "q-mc2", "type": "选择题", "chapter": "ch1", "topic": "受激辐射全同光子",
+    "id": "q-mc2", "type": "单项选择题", "chapter": "ch1", "topic": "受激辐射全同光子",
     "source": "期中试卷",
     "question": "受激辐射产生的光子与入射光子具有：",
     "options": [
@@ -437,7 +437,7 @@ window.KB_QUIZ = [
     "ref": "期中试卷 选择题2；教材第1章 受激辐射"
   },
   {
-    "id": "q-mc3", "type": "选择题", "chapter": "ch1", "topic": "二能级热平衡分布",
+    "id": "q-mc3", "type": "单项选择题", "chapter": "ch1", "topic": "二能级热平衡分布",
     "source": "期中试卷",
     "question": "对于二能级系统，在热平衡状态下通常有：",
     "options": [
@@ -452,7 +452,7 @@ window.KB_QUIZ = [
     "ref": "期中试卷 选择题3；教材第1章 玻尔兹曼分布"
   },
   {
-    "id": "q-mc4", "type": "选择题", "chapter": "ch2", "topic": "阈值条件",
+    "id": "q-mc4", "type": "单项选择题", "chapter": "ch2", "topic": "阈值条件",
     "source": "期中试卷",
     "question": "实现激光振荡必须满足的阈值条件是：",
     "options": [
@@ -467,7 +467,7 @@ window.KB_QUIZ = [
     "ref": "期中试卷 选择题4；教材第2章 阈值条件"
   },
   {
-    "id": "q-mc5", "type": "选择题", "chapter": "ch2", "topic": "四能级反转优势",
+    "id": "q-mc5", "type": "单项选择题", "chapter": "ch2", "topic": "四能级反转优势",
     "source": "期中试卷",
     "question": "四能级系统比三能级系统更容易实现粒子数反转，主要因为：",
     "options": [
@@ -482,7 +482,7 @@ window.KB_QUIZ = [
     "ref": "期中试卷 选择题5；教材第2章 三/四能级系统"
   },
   {
-    "id": "q-mc6", "type": "选择题", "chapter": "ch3", "topic": "纵模间隔",
+    "id": "q-mc6", "type": "单项选择题", "chapter": "ch3", "topic": "纵模间隔",
     "source": "期中试卷",
     "question": "长度为 L、腔内折射率为 n 的线性谐振腔，相邻纵模频率间隔为：",
     "options": [
@@ -497,7 +497,7 @@ window.KB_QUIZ = [
     "ref": "期中试卷 选择题6；教材第3章 纵模"
   },
   {
-    "id": "q-mc7", "type": "选择题", "chapter": "ch2", "topic": "球面腔稳定判据",
+    "id": "q-mc7", "type": "单项选择题", "chapter": "ch2", "topic": "球面腔稳定判据",
     "source": "期中试卷",
     "question": "球面镜谐振腔的常用稳定条件为：",
     "options": [
@@ -512,7 +512,7 @@ window.KB_QUIZ = [
     "ref": "期中试卷 选择题7；教材第2章 腔稳定性"
   },
   {
-    "id": "q-mc8", "type": "选择题", "chapter": "ch3", "topic": "基模高斯光强分布",
+    "id": "q-mc8", "type": "单项选择题", "chapter": "ch3", "topic": "基模高斯光强分布",
     "source": "期中试卷",
     "question": "基模高斯光束的横向光强分布为：",
     "options": [
@@ -527,7 +527,7 @@ window.KB_QUIZ = [
     "ref": "期中试卷 选择题8；教材第3章 高斯光束"
   },
   {
-    "id": "q-mc9", "type": "选择题", "chapter": "ch2", "topic": "腔内驻波形成",
+    "id": "q-mc9", "type": "单项选择题", "chapter": "ch2", "topic": "腔内驻波形成",
     "source": "期中试卷",
     "question": "线性驻波腔内形成驻波的主要原因是：",
     "options": [
@@ -542,7 +542,7 @@ window.KB_QUIZ = [
     "ref": "期中试卷 选择题9；教材第3章 纵模"
   },
   {
-    "id": "q-mc10", "type": "选择题", "chapter": "ch3", "topic": "输出功率影响因素",
+    "id": "q-mc10", "type": "单项选择题", "chapter": "ch3", "topic": "输出功率影响因素",
     "source": "期中试卷",
     "question": "激光器输出功率与下列哪项因素有关？",
     "options": [

@@ -35,3 +35,6 @@ scripts/scan_fig.py
 scripts/export_pptx.ps1
 scripts/render_ch5.py
 scripts/probe_ch5_pdf.py
+# 一次性教材/课件裁图脚本（含本机绝对路径，不入库）
+scripts/crop_images.py
+scripts/crop_ch5.py
