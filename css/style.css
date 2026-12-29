@@ -129,3 +129,39 @@ details > summary { cursor:pointer; font-weight:600; padding:8px 0; }
 /* 来源徽章配色 */
 .badge.master { color:var(--ok); border-color:var(--ok); }
 .badge.warn { color:var(--warn); border-color:var(--warn); }
+
+/* 行内 KaTeX 对齐 */
+.math-inline { display: inline-block; vertical-align: middle; }
+.katex-display { margin: 6px 0; }
+
+/* ===== A4 双面考场资料 ===== */
+.a4-wrap { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:18px; margin-top:14px; }
+.a4-page {
+  background:#fff; color:#111; border:1px solid var(--border); border-radius:10px;
+  padding:22px 22px; margin:0 auto; width:100%; max-width:760px;
+  box-shadow:var(--shadow);
+}
+.a4-page-tag { font-size:12px; font-weight:700; color:#2563eb; border-bottom:1px dashed #cbd5e1; padding-bottom:6px; margin-bottom:8px; }
+.a4-sec { margin:10px 0; }
+.a4-sec h3 { font-size:13px; margin:8px 0 4px; color:#1e40af; }
+.a4-block-label { font-weight:600; font-size:12px; margin:4px 0 2px; }
+.a4-block ul, .a4-sec ul { margin:2px 0; padding-left:18px; }
+.a4-block li, .a4-sec li { margin:2px 0; font-size:12.5px; line-height:1.5; }
+.a4-formula-col { display:grid; grid-template-columns:1fr 1fr; gap:4px 14px; }
+.a4-formula { border:1px dashed #e2e8f0; border-radius:6px; padding:4px 8px; margin:4px 0; }
+.a4-formula .src { font-size:11px; }
+.a4-sec.two-col { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+/* 打印：仅输出两张 A4 页面，强制正反两面 */
+@media print {
+  @page { size: A4; margin: 10mm; }
+  body { background:#fff; }
+  #sidebar, #topbar, .toolbar, .a4-wrap > *:not(.a4-page) { display:none !important; }
+  #content { padding:0; max-width:none; }
+  .a4-wrap { display:block; gap:0; }
+  .a4-page { border:none; box-shadow:none; padding:0; max-width:none; width:100%; }
+  .a4-page + .a4-page { page-break-before: always; }
+}
+@media (max-width: 860px) {
+  .a4-formula-col, .a4-sec.two-col { grid-template-columns:1fr; }
+}
