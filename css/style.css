@@ -126,6 +126,14 @@ details > summary { cursor:pointer; font-weight:600; padding:8px 0; }
   #sideMask.show { opacity:1; visibility:visible; pointer-events:auto; }
   #content { padding:14px; }
   .sy-cols { grid-template-columns:1fr; }
+  /* 移动端防横向溢出：状态条允许换行，文本与长公式/长单词可断行 */
+  .meta-mini { white-space:normal; }
+  .point-head { flex-wrap:wrap; }
+  .point, .q-card, .def, .src, .src-note, .q-question, .q-topic, .q-chip,
+  .quiz-toolbar select, .quiz-toolbar input { max-width:100%; }
+  .point, .q-card, .def, .src, .src-note, .q-question, .q-topic {
+    overflow-wrap:break-word; word-break:break-word;
+  }
 }
 
 /* KaTeX 公式 */
