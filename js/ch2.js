@@ -9,9 +9,9 @@ window.KB_CH2 = {
       "source": "老师课件 2.1 光学谐振腔"
     },
     {
-      "src": "assets/img/ch2-spherical-cavity.png", "title": "共轴球面腔结构示意图（课件图2-1）",
+      "src": "assets/img/ch2-spherical-cavity.png", "title": "共轴球面腔结构示意图（教材图2-1）",
       "caption": "两块反射镜 L₁、L₂ 球心连线为光轴，曲率半径 R₁、R₂，曲率中心 O₁、O₂，腔长 L；平面镜可视为曲率半径无穷大的球面镜。腔几何参数 gᵢ=1−L/Rᵢ 用于稳定性判据。",
-      "source": "老师课件 2.1 共轴球面腔稳定性"
+      "source": "教材 陈家璧《激光原理及应用》第四版 图2-1"
     },
     {
       "src": "assets/img/ch2-three-four-level.png", "title": "三能级系统与四能级系统示意图（课件图2-4）",
