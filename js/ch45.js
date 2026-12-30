@@ -228,7 +228,7 @@ window.KB_CH4 = {
       ]
     },
     {
-      "id": "ch4-9", "title": "4.9 本章小结与复习自测", "level": "掌握",
+      "id": "ch4-9", "title": "4.8 本章小结与复习自测", "level": "掌握",
       "points": [
         {
           "id": "ch4-9-1", "title": "本章知识脉络", "level": "掌握",

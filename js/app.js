@@ -12,7 +12,7 @@
   var TEXTBOOK = window.KB_TEXTBOOK || [];
   var HOMEWORK = window.KB_HOMEWORK || { file: "", note: "", items: [] };
   var A4 = window.KB_A4 || null;
-  var QUIZ = (window.KB_QUIZ || []).concat(window.KB_QUIZ_EXTRA || []);
+  var QUIZ = (window.KB_QUIZ || []).concat(window.KB_QUIZ_EXTRA || []).concat(window.KB_QUIZ_EXTRA2 || []);
 
   var POINTS = [];
   CHAPTERS.forEach(function (ch) {
@@ -63,9 +63,14 @@
     "w_0": "w_0", "e_f": "E_F", "u_r": "u_R", "a_0": "a_0",
     "r_1": "R_1", "r_2": "R_2", "g_1": "g_1", "g_2": "g_2",
     "n_1": "n_1", "n_2": "n_2", "e_1": "E_1", "e_2": "E_2",
-    "i_0": "I_0", "a_nm": "A_{nm}", "v_m": "v_m", "u_q": "u_q", "m_mn": "M_{mn}"
+    "i_0": "I_0", "a_nm": "A_{nm}", "v_m": "v_m", "u_q": "u_q", "m_mn": "M_{mn}",
+    "α_i": "\\alpha_i", "n_th": "n_{\\mathrm{th}}", "i_th": "I_{\\mathrm{th}}",
+    "ν_gain": "\\nu_{\\mathrm{gain}}", "w_s": "w_s", "p_m": "P_m",
+    "t_opt": "t_{\\mathrm{opt}}", "w_orig": "w_0", "n_0": "n_0", "e_z": "E_z", "a_i": "A_i"
   };
-  var GREEK = { "ν": "\\nu", "τ": "\\tau", "δ": "\\delta", "ω": "\\omega", "λ": "\\lambda" };
+  var GREEK = { "ν": "\\nu", "τ": "\\tau", "δ": "\\delta", "ω": "\\omega", "λ": "\\lambda",
+    "α": "\\alpha", "β": "\\beta", "γ": "\\gamma", "μ": "\\mu", "σ": "\\sigma",
+    "θ": "\\theta", "π": "\\pi", "φ": "\\varphi", "ρ": "\\rho", "Δ": "\\Delta" };
   var MATH_TOKENS = Object.keys(MATH_MAP).sort(function (a, b) { return b.length - a.length; });
   var MATH_RE = new RegExp(MATH_TOKENS.map(escapeReg).concat(["[A-Za-z\\u0370-\\u03FF]_[A-Za-z0-9]+"]).join("|"), "g");
   function mathSpan(token) {
@@ -75,7 +80,11 @@
       var mm = token.match(/^([A-Za-z\u0370-\u03FF])_([A-Za-z0-9]+)$/);
       if (mm) {
         var gk = GREEK[mm[1]];
-        latex = (gk || mm[1]) + "_{" + mm[2] + "}";
+        var base = gk || mm[1];
+        var sub = mm[2];
+        // 多字母拉丁下标按物理量符号用罗马体排版，避免整体斜体
+        if (/^[A-Za-z]{2,}$/.test(sub)) sub = "\\mathrm{" + sub + "}";
+        latex = base + "_{" + sub + "}";
       }
       if (!latex) latex = token;
     }
@@ -97,6 +106,10 @@
   }
 
   // 图片放大灯箱
+  function closeLightbox() {
+    var lb = document.getElementById("lightbox");
+    if (lb) lb.classList.remove("open");
+  }
   function ensureLightbox() {
     var lb = document.getElementById("lightbox");
     if (lb) return lb;
@@ -104,13 +117,26 @@
     lb.id = "lightbox";
     lb.innerHTML = '<button class="lb-close" aria-label="关闭">×</button><img alt=""><div class="lb-cap"></div>';
     document.body.appendChild(lb);
-    lb.querySelector(".lb-close").onclick = function () { lb.classList.remove("open"); };
-    lb.onclick = function (e) { if (e.target === lb) lb.classList.remove("open"); };
+    lb.querySelector(".lb-close").onclick = closeLightbox;
+    lb.onclick = function (e) { if (e.target === lb) closeLightbox(); };
+    // 再次点击图片即关闭
+    lb.querySelector("img").onclick = closeLightbox;
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeLightbox(); });
     return lb;
+  }
+  function markWide(img) {
+    function apply() {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      var card = img.closest(".fig-card");
+      if (card && img.naturalWidth / img.naturalHeight > 1.7) card.classList.add("fig-wide");
+    }
+    if (img.complete && img.naturalWidth) apply();
+    else img.addEventListener("load", apply);
   }
   function bindLightbox(scope) {
     var lb = ensureLightbox();
     (scope || document).querySelectorAll("img[data-cap]").forEach(function (img) {
+      markWide(img);
       img.onclick = function () {
         lb.querySelector("img").src = img.src;
         lb.querySelector(".lb-cap").textContent = img.dataset.cap || "";
@@ -591,50 +617,90 @@
 
   // ---------- 题目专区 ----------
   var QUIZ_TYPES = ["单项选择题", "多项选择题", "填空题", "名词解释", "简答题", "计算题", "综合分析题"];
+  var QUIZ_TYPE_LABEL = { "名词解释": "名词解释题" };
+  function quizTypeLabel(t) { return QUIZ_TYPE_LABEL[t] || t; }
   function quizSourceBadge(src) {
     var map = { "课堂作业": "master", "课件例题": "master", "教材习题": "warn", "生成练习": "warn", "期中试卷": "master" };
     return '<span class="badge ' + (map[src] || "") + '">' + esc(src) + "</span>";
   }
+  // 已加入错题的题目 id 集合（兼容旧版自由文本错题记录）
+  function mistakeIds() {
+    return new Set(state.mistakes.map(function (m) { return m && m.qid; }).filter(Boolean));
+  }
   function renderQuiz() {
-    var fType = "all", fChap = "all", fKw = "";
-    var typeOpts = ["all"].concat(QUIZ_TYPES).map(function (t) { return '<option value="' + t + '">' + (t === "all" ? "全部题型" : t) + "</option>"; }).join("");
+    var fType = "all", fChap = "all", fKw = "", fScope = "all", fOrder = "order";
+
     var chapOpts = ["all"].concat(CHAPTERS.map(function (c) { return c.id; })).map(function (id) {
       var c = CHAPTERS.find(function (x) { return x.id === id; });
       return '<option value="' + id + '">' + (id === "all" ? "全部章节" : "第" + c.no + "章 " + c.title) + "</option>";
     }).join("");
 
     content.innerHTML = '<h1>题目专区</h1>' +
-      '<div class="src">题目按题型、章节分类；来源严格区分课堂作业、课件例题、教材习题、期中试卷（历年真题）与生成练习。除课堂作业外的答案均为参考答案，非老师标准答案；资料未提供答案的题目已如实标注。</div>' +
-      '<div class="toolbar"><select id="qType">' + typeOpts + "</select><select id=\"qChap\">" + chapOpts + '</select><input id="qKw" placeholder="关键词搜索题干 / 知识点…"></div>' +
+      '<div class="src">题目先按题型分类，再可按章节组合筛选；来源区分课堂作业、课件例题、教材习题、期中试卷（历年真题）与生成练习。除课堂作业外的答案均为参考答案，非老师标准答案；资料未提供答案的题目已如实标注。</div>' +
+      '<div class="quiz-chips" id="qTypeChips"></div>' +
+      '<div class="quiz-toolbar"><select id="qChap">' + chapOpts + "</select>" +
+      '<select id="qScope"><option value="all">全部题目</option><option value="fav">只看收藏</option><option value="mistake">只看错题</option></select>' +
+      '<select id="qOrder"><option value="order">顺序练习</option><option value="random">随机练习</option></select>' +
+      '<input id="qKw" placeholder="关键词搜索题干 / 知识点…"></div>' +
       '<div id="qStat" class="meta-mini" style="margin-bottom:10px;"></div><div id="qList"></div>';
 
     var box = document.getElementById("qList"), stat = document.getElementById("qStat");
-    function draw() {
-      var list = QUIZ.filter(function (q) {
+
+    function chipRow() {
+      var byType = {};
+      QUIZ.forEach(function (q) { (byType[q.type] = byType[q.type] || []).push(q); });
+      var chips = ['<button class="q-chip' + (fType === "all" ? " active" : "") + '" data-type="all">全部题型<span class="chip-count">' + QUIZ.length + "</span></button>"];
+      QUIZ_TYPES.forEach(function (t) {
+        var n = (byType[t] || []).length;
+        chips.push('<button class="q-chip' + (fType === t ? " active" : "") + '" data-type="' + esc(t) + '">' + esc(quizTypeLabel(t)) + '<span class="chip-count">' + n + "</span></button>");
+      });
+      document.getElementById("qTypeChips").innerHTML = chips.join("");
+      document.querySelectorAll("#qTypeChips .q-chip").forEach(function (b) {
+        b.onclick = function () { fType = b.dataset.type; draw(); };
+      });
+    }
+    function filtered() {
+      var mids = mistakeIds();
+      return QUIZ.filter(function (q) {
         if (fType !== "all" && q.type !== fType) return false;
         if (fChap !== "all" && q.chapter !== fChap) return false;
+        if (fScope === "fav" && !state.favs.includes(q.id)) return false;
+        if (fScope === "mistake" && !mids.has(q.id)) return false;
         if (fKw) {
           var hay = (q.question + " " + (q.options || []).join(" ") + " " + q.answer + " " + q.topic).toLowerCase();
           if (hay.indexOf(fKw.toLowerCase()) < 0) return false;
         }
         return true;
       });
+    }
+    function draw() {
+      chipRow();
+      var list = filtered();
+      if (fOrder === "random") {
+        list = list.slice();
+        for (var i = list.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+        }
+      }
       var byType = {};
       QUIZ.forEach(function (q) { (byType[q.type] = byType[q.type] || []).push(q); });
-      stat.textContent = "共 " + list.length + " 题；" + QUIZ_TYPES.map(function (t) { return t + " " + (byType[t] || []).length; }).join("，");
+      stat.textContent = "当前 " + list.length + " 题；全库 " + QUIZ_TYPES.map(function (t) { return quizTypeLabel(t) + " " + (byType[t] || []).length; }).join("，");
       if (!list.length) { box.innerHTML = '<div class="empty">当前筛选下暂无题目。</div>'; return; }
       box.innerHTML = list.map(function (q) {
         var fav = state.favs.includes(q.id), mas = state.mastered.includes(q.id);
+        var mis = mistakeIds().has(q.id);
         var opts = (q.options || []).map(function (o) { return "<li>" + richText(o) + "</li>"; }).join("");
         var keys = (q.keyPoints || []).map(function (k) { return "<li>" + richText(k) + "</li>"; }).join("");
         var ans = q.answer ? richText(stripAns(q.answer)).replace(/\n/g, "<br>") : "";
         return '<div class="point q-card" id="' + esc(q.id) + '">' +
-          '<div class="point-head"><div>' +
-            '<span class="badge">' + esc(q.type) + "</span> " + quizSourceBadge(q.source) +
-            ' <span class="badge">' + esc(chapterOf(q.chapter)) + "</span></div>" +
+          '<div class="point-head"><div class="q-badges">' +
+            '<span class="badge">' + esc(quizTypeLabel(q.type)) + "</span> " + quizSourceBadge(q.source) +
+            ' <span class="badge">第' + CHAPTERS.find(function (c) { return c.id === q.chapter; }) .no + "章 " + esc(chapterOf(q.chapter)) + "</span></div>" +
           '<div class="actions">' +
             '<button class="btn-ghost" data-qact="fav" data-qid="' + esc(q.id) + '">' + (fav ? "⭐ 已收藏" : "☆ 收藏") + "</button>" +
             '<button class="btn-ghost" data-qact="master" data-qid="' + esc(q.id) + '">' + (mas ? "✅ 已掌握" : "标记掌握") + "</button>" +
+            '<button class="btn-ghost" data-qact="mis" data-qid="' + esc(q.id) + '">' + (mis ? "✔ 已入错题" : "＋ 加入错题") + "</button>" +
           "</div></div>" +
           '<div class="q-topic">知识点：' + richText(q.topic) + "</div>" +
           '<div class="q-question">' + richText(q.question) + "</div>" +
@@ -656,12 +722,23 @@
           var id = b.dataset.qid, act = b.dataset.qact;
           if (act === "fav") { var i = state.favs.indexOf(id); i >= 0 ? state.favs.splice(i, 1) : state.favs.push(id); save(); }
           else if (act === "master") { var j = state.mastered.indexOf(id); j >= 0 ? state.mastered.splice(j, 1) : state.mastered.push(id); save(); }
+          else if (act === "mis") {
+            var mids = mistakeIds();
+            if (mids.has(id)) {
+              state.mistakes = state.mistakes.filter(function (m) { return !(m && m.qid === id); });
+            } else {
+              var q = quizById(id);
+              state.mistakes.push({ qid: id, q: q ? q.question : id, a: q ? stripAns(q.answer || "") : "", ts: new Date().toLocaleString() });
+            }
+            save();
+          }
           draw();
         };
       });
     }
-    document.getElementById("qType").onchange = function () { fType = this.value; draw(); };
     document.getElementById("qChap").onchange = function () { fChap = this.value; draw(); };
+    document.getElementById("qScope").onchange = function () { fScope = this.value; draw(); };
+    document.getElementById("qOrder").onchange = function () { fOrder = this.value; draw(); };
     document.getElementById("qKw").oninput = function () { fKw = this.value.trim(); draw(); };
     draw();
   }
