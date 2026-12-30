@@ -268,7 +268,12 @@
       '<div class="point-body">';
     if (def) h += '<div class="def"><span class="sub-label">基本概念：</span>' + richText(def, kw) + "</div>";
     if (bullets.length) h += '<div class="block-label">核心原理</div><ul>' + bullets.map(function (b) { return "<li>" + richText(b, kw) + "</li>"; }).join("") + "</ul>";
-    if (relations.length) h += "<div class='src'>关联：" + relations.map(esc).join("；") + "</div>";
+    if (relations.length) h += "<div class='src'>关联：" + relations.map(function (r) {
+      if (r && typeof r === "object" && r.id && pointById(r.id)) {
+        return '<a class="rel-chip" data-rel="' + esc(r.id) + '">' + esc(r.label || pointById(r.id).title) + "</a>";
+      }
+      return esc(r);
+    }).join("；") + "</div>";
     if (pitfalls.length) h += '<div class="pitfall">⚠️ 易错：' + pitfalls.map(function (x) { return richText(x, kw); }).join("；") + "</div>";
     h += fmtSources(p.sources);
     h += pointActions(p);
@@ -362,6 +367,9 @@
         } else if (act === "jump") { openPoint(id); }
         render();
       };
+    });
+    scope.querySelectorAll("[data-rel]").forEach(function (a) {
+      a.onclick = function (e) { e.preventDefault(); openPoint(a.dataset.rel); };
     });
   }
 
@@ -596,7 +604,7 @@
     }).join("");
 
     content.innerHTML = '<h1>题目专区</h1>' +
-      '<div class="src">题目按题型、章节分类；来源严格区分课堂作业、课件例题、教材习题与生成练习。生成练习的答案为参考答案，非老师标准答案；资料未提供答案的题目已如实标注。</div>' +
+      '<div class="src">题目按题型、章节分类；来源严格区分课堂作业、课件例题、教材习题、期中试卷（历年真题）与生成练习。除课堂作业外的答案均为参考答案，非老师标准答案；资料未提供答案的题目已如实标注。</div>' +
       '<div class="toolbar"><select id="qType">' + typeOpts + "</select><select id=\"qChap\">" + chapOpts + '</select><input id="qKw" placeholder="关键词搜索题干 / 知识点…"></div>' +
       '<div id="qStat" class="meta-mini" style="margin-bottom:10px;"></div><div id="qList"></div>';
 
@@ -672,6 +680,12 @@
         '<div class="q-topic">知识点：' + richText(h.topic) + "</div>" +
         '<div class="q-question">' + richText(h.question) + "</div>" +
         '<div class="src-note">状态：' + richText(h.status) + "</div>" +
+        (h.figures && h.figures.length ? '<div class="fig-grid">' + h.figures.map(function (f) {
+          return '<figure class="fig-card"><div class="fig-img-wrap"><img src="' + esc(f.src) + '" alt="' + esc(f.title) + '" data-cap="' + esc(f.title) + '"></div>' +
+            '<figcaption><div class="fig-title">' + esc(f.title) + "</div>" +
+            '<div class="fig-caption">' + richText(f.caption || "") + "</div>" +
+            '<div class="fig-src">来源：' + esc(f.source || "") + "</div></figcaption></figure>";
+        }).join("") + "</div>" : "") +
         "<details class=\"q-detail\" open><summary>查看参考要点与解析</summary>" +
           (h.answer ? '<div class="def">参考答案：' + richText(h.answer).replace(/\n/g, "<br>") + "</div>" : "") +
           ((h.keyPoints || []).length ? "<div><b>答题要点：</b><ul>" + h.keyPoints.map(function (k) { return "<li>" + richText(k) + "</li>"; }).join("") + "</ul></div>" : "") +
@@ -682,6 +696,7 @@
     });
     content.innerHTML = html;
     renderMath(content);
+    bindLightbox(content);
   }
 
   // ---------- 资料中心 ----------

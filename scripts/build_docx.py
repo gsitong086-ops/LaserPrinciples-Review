@@ -9,6 +9,39 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.section import WD_SECTION
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
+import latex2mathml.converter as _l2m
+from lxml import etree as _etree
+
+_XSLT = None
+def _omml_xslt():
+    global _XSLT
+    if _XSLT is None:
+        xsl = r'C:\Program Files\Microsoft Office\root\Office16\MML2OMML.XSL'
+        _XSLT = _etree.XSLT(_etree.parse(xsl))
+    return _XSLT
+
+def latex_to_omml(latex):
+    m = _l2m.convert(latex)
+    omml = _omml_xslt()(_etree.fromstring(m.encode('utf-8')))
+    return omml.getroot()
+
+OMML_OK = 0
+OMML_FAIL = []
+def add_omml_paragraph(doc, latex, expr_fallback='', size=10.5, space_after=4):
+    """插入 Word 原生可编辑公式（OMML）；转换失败回退纯文本表达式。"""
+    global OMML_OK
+    p = doc.add_paragraph()
+    p.paragraph_format.space_after = Pt(space_after)
+    if latex:
+        try:
+            p._p.append(latex_to_omml(latex))
+            OMML_OK += 1
+            return p
+        except Exception as e:
+            OMML_FAIL.append(str(e)[:60])
+    if expr_fallback:
+        r = p.add_run(expr_fallback); r.font.size = Pt(size); set_cn(r)
+    return p
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'output')
@@ -59,6 +92,11 @@ def source_label(s):
     t = s.get('type', '')
     return {'大纲': '课程大纲', '教材': '教材', '课件': '课件', '录音': '课堂录音',
             '整理': '笔记归纳（辅助·待核对）', 'note': '备注'}.get(t, t)
+
+def rel_text(r):
+    if isinstance(r, dict):
+        return r.get('label') or r.get('id') or ''
+    return str(r)
 
 def add_figure(doc, fig):
     img_path = os.path.join(IMG, os.path.basename(fig['src']))
@@ -112,7 +150,7 @@ def build_knowledge():
                 for b in pnt.get('bullets', []):
                     add_bullet(doc, b)
                 for r in pnt.get('relations', []):
-                    add_para(doc, '关联：' + r, size=9.5, color=(60, 60, 60))
+                    add_para(doc, '关联：' + rel_text(r), size=9.5, color=(60, 60, 60))
                 for pf in pnt.get('pitfalls', []):
                     add_para(doc, '⚠ 易错：' + pf, size=9.5, color=(150, 40, 40))
                 srcs = pnt.get('sources', [])
@@ -125,7 +163,8 @@ def build_knowledge():
     doc.add_heading('公式速查', level=1)
     for f in data['formulas']:
         doc.add_heading(f['name'], level=2)
-        add_para(doc, '表达式：' + f.get('expr', ''), size=10.5, bold=True)
+        add_para(doc, '表达式：', size=10.5, bold=True)
+        add_omml_paragraph(doc, f.get('latex', ''), f.get('expr', ''), size=10.5)
         if f.get('condition'): add_para(doc, '适用条件：' + f['condition'], size=9.5)
         if f.get('meaning'): add_para(doc, '含义：' + f['meaning'], size=9.5)
         for sy in f.get('symbols', []):
@@ -168,6 +207,8 @@ def build_knowledge():
         doc.add_heading('作业 %d｜%s（%s）' % (h['no'], h.get('topic', ''), h['type']), level=2)
         add_para(doc, '【题目】' + h['question'], size=10.5)
         add_para(doc, '状态：' + h.get('status', ''), size=9.5, color=(90, 90, 90))
+        for fig in h.get('figures', []):
+            add_figure(doc, fig)
         add_para(doc, '【参考解答】' + h.get('answer', ''), size=10.5)
         if h.get('keyPoints'):
             add_para(doc, '答题要点：' + '、'.join(h['keyPoints']), size=9.5)
@@ -228,7 +269,7 @@ def build_a4():
         f = fmap.get(fid)
         if not f: continue
         add_para(doc, '▪ ' + f['name'], size=8.5, bold=True, space_after=1)
-        add_para(doc, f.get('expr', ''), size=8.5, space_after=1)
+        add_omml_paragraph(doc, f.get('latex', ''), f.get('expr', ''), size=8.5, space_after=1)
 
     if back.get('glossary'):
         add_para(doc, '名词解释', size=10, bold=True, font=CN_FONT, color=(0x1e, 0x40, 0xaf), space_after=2)
@@ -253,3 +294,6 @@ def build_a4():
 if __name__ == '__main__':
     build_knowledge()
     build_a4()
+    print('OMML 公式对象：成功 %d，失败 %d' % (OMML_OK, len(OMML_FAIL)))
+    for e in OMML_FAIL:
+        print('  OMML 失败:', e)
