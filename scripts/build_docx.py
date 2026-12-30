@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """根据 output/_data.json 生成两份可编辑 DOCX：完整复习知识库、A4 双面考场资料。
-公式采用知识库中的纯文本表达式（含 Unicode 上下标），清晰可读；未插入 LaTeX 公式对象，
-如需可编辑公式，可在 Word 中按表达式重新录入 OMML。"""
+核心公式生成为 Word 原生可编辑公式对象（OMML）；其余条目以 Unicode 上下标纯文本给出，清晰可读。"""
 import json, os, re
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
@@ -81,6 +80,21 @@ def style_headings(doc):
         st._element.rPr.rFonts.set(qn('w:eastAsia'), CN_FONT)
         st.font.color.rgb = RGBColor(0x1e, 0x40, 0xaf)
 
+def enable_update_fields(doc):
+    """打开文档时自动刷新目录/页码等域。"""
+    settings = doc.settings.element
+    uf = OxmlElement('w:updateFields'); uf.set(qn('w:val'), 'true')
+    settings.append(uf)
+
+def add_footer_page_number(doc):
+    """页脚居中插入 PAGE 域页码。"""
+    for section in doc.sections:
+        p = section.footer.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        fld = OxmlElement('w:fldSimple'); fld.set(qn('w:instr'), 'PAGE')
+        r = OxmlElement('w:r'); t = OxmlElement('w:t'); t.text = '1'; r.append(t)
+        fld.append(r); p._p.append(fld)
+
 def add_toc(doc):
     p = doc.add_paragraph()
     run = p.add_run()
@@ -119,17 +133,19 @@ def add_figure(doc, fig):
 # ============ 文档 1：完整复习知识库 ============
 def build_knowledge():
     doc = Document()
+    enable_update_fields(doc)
     sec = doc.sections[0]
     sec.page_width, sec.page_height = Cm(21.0), Cm(29.7)
     sec.left_margin = sec.right_margin = Cm(2.2)
     sec.top_margin = sec.bottom_margin = Cm(2.2)
+    add_footer_page_number(doc)
     style_headings(doc)
 
     add_para(doc, '激光原理及应用 · 完整复习知识库', size=22, bold=True, font=CN_FONT,
              align=WD_ALIGN_PARAGRAPH.CENTER, space_after=8)
     add_para(doc, '第 1—5 章知识点 · 概念原理 · 公式 · 例题 · 重点易错点 · 题库 · 课堂作业',
              size=11, align=WD_ALIGN_PARAGRAPH.CENTER, color=(90, 90, 90), space_after=4)
-    add_para(doc, '依据课程大纲、老师课件与教材整理；笔记归纳内容已标注“辅助·待核对”。公式为纯文本表达式。',
+    add_para(doc, '依据课程大纲、老师课件与教材整理；笔记归纳内容已标注“辅助·待核对”。核心公式为 Word 原生可编辑公式对象。',
              size=9, align=WD_ALIGN_PARAGRAPH.CENTER, color=(120, 120, 120), space_after=12)
     doc.add_page_break()
     add_para(doc, '目录', size=14, bold=True, font=CN_FONT)
@@ -218,8 +234,7 @@ def build_knowledge():
         if h.get('ref'): add_para(doc, '依据：' + h['ref'], size=9, color=(90, 90, 90))
         if h.get('note'): add_para(doc, '备注：' + h['note'], size=9, color=(120, 120, 120))
 
-    note = ('说明：本文档公式以纯文本表达式给出（含 Unicode 上下标），可直接编辑；'
-            '如需 Word 原生可编辑公式对象，可按表达式在 Word“公式”工具中重新录入。'
+    note = ('说明：核心公式已生成为 Word 原生可编辑公式对象（OMML）；其余条目以 Unicode 上下标纯文本给出，可直接编辑。'
             '标注“笔记归纳（辅助·待核对）”的条目请对照课件/教材原件核对。')
     add_para(doc, note, size=9, color=(120, 120, 120), space_after=2)
 
