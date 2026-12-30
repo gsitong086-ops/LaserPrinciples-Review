@@ -260,10 +260,17 @@
   var current = "home";
   var content = document.getElementById("content");
 
+  function setSideOpen(open) {
+    var sb = document.getElementById("sidebar");
+    var mask = document.getElementById("sideMask");
+    sb.classList.toggle("open", open);
+    if (mask) mask.classList.toggle("show", open);
+    document.body.classList.toggle("nav-open", open);
+  }
   function nav(view) {
     current = view;
     document.querySelectorAll(".nav-item").forEach(function (b) { b.classList.toggle("active", b.dataset.view === view); });
-    document.getElementById("sidebar").classList.remove("open");
+    setSideOpen(false);
     render();
   }
 
@@ -1121,7 +1128,12 @@
   document.getElementById("navCollapse").onclick = function () {
     navCollapsed = !navCollapsed; saveNav(); applyNav();
   };
-  document.getElementById("menuBtn").onclick = function () { document.getElementById("sidebar").classList.toggle("open"); };
+  document.getElementById("menuBtn").onclick = function () {
+    setSideOpen(!document.getElementById("sidebar").classList.contains("open"));
+  };
+  var sideMask = document.getElementById("sideMask");
+  if (sideMask) sideMask.onclick = function () { setSideOpen(false); };
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setSideOpen(false); });
   document.querySelectorAll(".nav-item").forEach(function (b) {
     var t = b.querySelector(".nav-txt");
     b.title = t ? t.textContent : "";
