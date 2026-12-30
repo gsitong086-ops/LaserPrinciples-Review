@@ -8,7 +8,6 @@
   var TEACHERS = window.KB_TEACHERS || [];
   var GLOSSARY = window.KB_GLOSSARY || [];
   var SOURCES = window.KB_SOURCES || [];
-  var TRANSCRIPT = window.KB_TRANSCRIPT || { meta: {}, chapters: [], segments: [] };
   var TEXTBOOK = window.KB_TEXTBOOK || [];
   var HOMEWORK = window.KB_HOMEWORK || { file: "", note: "", items: [] };
   var A4 = window.KB_A4 || null;
@@ -479,9 +478,6 @@
     TEACHERS.forEach(function (t) {
       idx.push({ type: "老师重点", id: t.id, title: t.category + "：" + (t.text || "").slice(0, 20), text: t.text || "", chapter: chapterOf(t.chapter), source: [{ type: "录音", file: t.source, loc: t.ts }], teacher: t });
     });
-    TRANSCRIPT.segments.forEach(function (s, i) {
-      idx.push({ type: "录音转写", id: "tx" + i, title: "录音 " + s.ts, text: s.text || "", chapter: "课堂录音", source: [{ type: "录音", file: TRANSCRIPT.meta.title, loc: s.ts }], tx: s });
-    });
     TEXTBOOK.forEach(function (b) {
       idx.push({ type: "教材", id: b.id, title: b.title, text: b.text || "", chapter: b.chapterTitle, source: [{ type: "教材", file: "《激光原理及应用》第四版 陈家璧", loc: "p" + b.page }], tb: b });
     });
@@ -535,7 +531,7 @@
 
   function renderSearch(preQ) {
     var q = preQ || "";
-    var typeOpts = ["all", "知识点", "教材", "公式", "概念", "老师重点", "作业题", "题目", "录音转写"].map(function (t) { return '<option value="' + t + '">' + (t === "all" ? "全部来源" : t) + "</option>"; }).join("");
+    var typeOpts = ["all", "知识点", "教材", "公式", "概念", "老师重点", "作业题", "题目"].map(function (t) { return '<option value="' + t + '">' + (t === "all" ? "全部来源" : t) + "</option>"; }).join("");
     var chapOpts = ["all"].concat(CHAPTERS.map(function (c) { return c.id; })).map(function (id) {
       return '<option value="' + id + '">' + (id === "all" ? "全部章节" : "第" + CHAPTERS.find(function (x) { return x.id === id; }).no + "章 " + chapterOf(id)) + "</option>";
     }).join("");
@@ -567,7 +563,6 @@
           else if (type === "公式") nav("formulas"), setTimeout(function () { var f = document.getElementById("f-" + id); if (f) f.scrollIntoView({ block: "center" }); }, 50);
           else if (type === "题目") nav("quiz");
           else if (type === "老师重点") nav("teacher");
-          else if (type === "录音转写") nav("sources");
           else if (type === "教材" || type === "作业题") nav("knowledge");
           else nav("quick");
         };
@@ -580,7 +575,7 @@
   // ---------- 老师重点 ----------
   function renderTeacher() {
     var cats = ["考试提示", "强调重点", "反复讲解", "课堂例题", "易错点", "补充知识", "了解", "复习建议"];
-    var html = '<h1>老师课堂重点</h1><div class="src">仅收录录音逐字稿与两份知识点整理中可核实的内容；“明确”为录音原话/直接表述，“归纳”为据资料整理。</div>';
+    var html = '<h1>老师课堂重点</h1><div class="src">仅收录课堂录音串讲与两份知识点整理中可核实的内容；“明确”为录音中的直接表述，“归纳”为据资料整理。</div>';
     cats.forEach(function (c) {
       var items = TEACHERS.filter(function (t) { return t.category === c; });
       if (!items.length) return;
@@ -636,7 +631,7 @@
       var out = document.getElementById("aqOut");
       if (!q) { out.innerHTML = '<div class="empty">请先输入题目。</div>'; return; }
       var res = searchIndex(q, null).slice(0, 8);
-      if (!res.length || res[0].score < 2) {
+      if (!res.length || res[0].score < 3) {
         out.innerHTML = '<div class="answer-box">⚠️ 本机知识库中未检索到足够依据，请回到原始资料（课件/课本/录音）核对后再作答。<div class="src">题目：' + esc(q) + "</div></div>";
         return;
       }
@@ -864,10 +859,6 @@
       if (!arr.length) return;
       html += '<details class="chapter-card"><summary>第' + c.no + "章 " + esc(c.title) + "（" + arr.length + " 节）</summary><ul>" +
         arr.map(function (b) { return "<li>" + esc(b.title) + ' <span class="src">p' + b.page + "</span></li>"; }).join("") + "</ul></details>";
-    });
-    html += '<h2>课堂录音逐字稿（含时间戳）</h2><div class="src">标题：' + esc(TRANSCRIPT.meta.title) + " ｜ " + esc(TRANSCRIPT.meta.date) + " ｜ 时长 " + esc(TRANSCRIPT.meta.duration) + "</div>";
-    TRANSCRIPT.segments.forEach(function (s) {
-      html += '<div class="tx-seg"><span class="tx-ts">' + esc(s.ts) + "</span><div>" + esc(s.text) + "</div></div>";
     });
     content.innerHTML = html;
   }

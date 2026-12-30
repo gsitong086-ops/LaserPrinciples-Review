@@ -8,7 +8,7 @@ const ctx = { window: {}, console };
 vm.createContext(ctx);
 
 const files = ['ch1', 'ch2', 'ch3', 'ch45', 'formulas', 'glossary', 'teachers',
-  'sources', 'textbook', 'transcript', 'meta', 'homework', 'a4', 'quiz', 'quiz_extra'];
+  'sources', 'textbook', 'meta', 'homework', 'a4', 'quiz', 'quiz_extra', 'quiz_extra2'];
 files.forEach(f => {
   vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
 });
@@ -20,10 +20,9 @@ const data = {
   glossary: w.KB_GLOSSARY || [],
   teachers: w.KB_TEACHERS || [],
   textbook: w.KB_TEXTBOOK || [],
-  transcript: w.KB_TRANSCRIPT || { meta: {}, segments: [] },
   homework: w.KB_HOMEWORK || { items: [] },
   a4: w.KB_A4 || null,
-  quiz: (w.KB_QUIZ || []).concat(w.KB_QUIZ_EXTRA || []),
+  quiz: (w.KB_QUIZ || []).concat(w.KB_QUIZ_EXTRA || []).concat(w.KB_QUIZ_EXTRA2 || []),
   meta: w.KB_META || {}
 };
 

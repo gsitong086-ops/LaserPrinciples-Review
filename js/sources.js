@@ -314,14 +314,5 @@ window.KB_SOURCES = [
     "char_count": 198,
     "status": "部分处理（6 道题目文本）",
     "reason": "题目配图与手写解答在 docx 图片中，当前未做 OCR；答案以课堂讲解与教材为准"
-  },
-  {
-    "file": "录音：激光原理课程期末串讲答疑会",
-    "type": "课堂录音与转写",
-    "ext": "audio+txt",
-    "size": 0,
-    "char_count": 0,
-    "status": "已转写（19 段，含时间戳）",
-    "reason": "逐字稿与章节摘要来自飞书妙记智能纪要"
   }
 ];
