@@ -60,6 +60,7 @@ def add_para(doc, text='', size=10.5, bold=False, font=BODY_FONT, color=None, al
     p = doc.add_paragraph()
     if align: p.alignment = align
     p.paragraph_format.space_after = Pt(space_after)
+    p.paragraph_format.line_spacing = 1.0
     if text:
         r = p.add_run(text)
         r.font.size = Pt(size); r.bold = bold; set_cn(r, font)
@@ -68,7 +69,8 @@ def add_para(doc, text='', size=10.5, bold=False, font=BODY_FONT, color=None, al
 
 def add_bullet(doc, text, size=10.5):
     p = doc.add_paragraph(style='List Bullet')
-    p.paragraph_format.space_after = Pt(2)
+    p.paragraph_format.space_after = Pt(1)
+    p.paragraph_format.line_spacing = 1.0
     r = p.add_run(text); r.font.size = Pt(size); set_cn(r)
     return p
 
@@ -236,6 +238,7 @@ def set_columns(section, num=2):
 
 # ============ 文档 2：A4 双面考场资料（严格两页） ============
 def build_a4():
+    global OMML_OK, OMML_FAIL
     doc = Document()
     sec = doc.sections[0]
     sec.page_width, sec.page_height = Cm(21.0), Cm(29.7)
@@ -268,8 +271,20 @@ def build_a4():
     for fid in back['formulaIds']:
         f = fmap.get(fid)
         if not f: continue
-        add_para(doc, '▪ ' + f['name'], size=8.5, bold=True, space_after=1)
-        add_omml_paragraph(doc, f.get('latex', ''), f.get('expr', ''), size=8.5, space_after=1)
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(1)
+        p.paragraph_format.line_spacing = 1.0
+        rn = p.add_run('▪ ' + f['name']); rn.bold = True; rn.font.size = Pt(8.5); set_cn(rn)
+        if f.get('latex'):
+            try:
+                p._p.append(latex_to_omml(f['latex']))
+                OMML_OK += 1
+            except Exception as e:
+                OMML_FAIL.append(str(e)[:60])
+                if f.get('expr'):
+                    re = p.add_run('  ' + f['expr']); re.font.size = Pt(8.5); set_cn(re)
+        elif f.get('expr'):
+            re = p.add_run('  ' + f['expr']); re.font.size = Pt(8.5); set_cn(re)
 
     if back.get('glossary'):
         add_para(doc, '名词解释', size=10, bold=True, font=CN_FONT, color=(0x1e, 0x40, 0xaf), space_after=2)
@@ -279,6 +294,9 @@ def build_a4():
     if back.get('frameworks'):
         add_para(doc, '答题框架', size=10, bold=True, font=CN_FONT, color=(0x1e, 0x40, 0xaf), space_after=2)
         for x in back['frameworks']: add_para(doc, '· ' + x, size=8.5, space_after=1)
+    if back.get('links'):
+        add_para(doc, '章节知识联系', size=10, bold=True, font=CN_FONT, color=(0x1e, 0x40, 0xaf), space_after=2)
+        for x in back['links']: add_para(doc, '· ' + x, size=8.5, space_after=1)
     add_para(doc, '易错点', size=10, bold=True, font=CN_FONT, color=(0x1e, 0x40, 0xaf), space_after=2)
     for x in back['pitfalls']: add_para(doc, '· ' + x, size=8.5, space_after=1)
     add_para(doc, '答题关键词', size=10, bold=True, font=CN_FONT, color=(0x1e, 0x40, 0xaf), space_after=2)
