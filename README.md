@@ -6,7 +6,7 @@
 
 - **GitHub Pages 网站：** https://gsitong086-ops.github.io/LaserPrinciples-Review/
 - **GitHub 仓库：** https://github.com/gsitong086-ops/LaserPrinciples-Review
-- **最终版本提交号：** `982e19d`（2026-12-30 收尾版；最新提交以 `main` 分支为准）。
+- **最终版本：** 2026-12-30 收尾版；提交号见仓库 `main` 分支最新提交（https://github.com/gsitong086-ops/LaserPrinciples-Review/commits/main ）。
 
 站点由 GitHub Pages 直接托管，打开上方网站地址即可使用，无需安装环境、无需本地服务器、无需后端数据库。
 
