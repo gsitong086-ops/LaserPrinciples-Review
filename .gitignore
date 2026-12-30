@@ -44,3 +44,6 @@ scripts/locate_*.js
 scripts/patch_*.js
 scripts/add_cache_bust.js
 test-katex*.html
+
+# 内部过程报告（本地保留，不作为公开交付件）
+report.md
