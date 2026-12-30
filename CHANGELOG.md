@@ -4,7 +4,7 @@
 
 ## 当前版本
 
-- **提交：** `6670370801da30040e2d29c03b6876cdb5d8eb9a`（文档内容主提交 `a7b3ab4`）
+- **提交：** 以 `main` 分支最新提交为准（[commits/main](https://github.com/gsitong086-ops/LaserPrinciples-Review/commits/main)）
 - **日期：** 2026-12-31
 - **内容：** 文档专项：全面盘点并更新 README 与公开项目文档；统计口径按当前代码与资源实测核对；未改动核心功能代码、题库、知识点、图片与学习数据。
 

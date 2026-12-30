@@ -6,7 +6,7 @@
 
 - **GitHub Pages 网站：** https://gsitong086-ops.github.io/LaserPrinciples-Review/
 - **GitHub 仓库：** https://github.com/gsitong086-ops/LaserPrinciples-Review
-- **当前版本：** 以 `main` 分支 [最新提交](https://github.com/gsitong086-ops/LaserPrinciples-Review/commits/main) 为准；本轮文档专项提交 `a7b3ab49f808cd39b552c2a4ae0ee1255e931570`（版本历史见 [CHANGELOG.md](CHANGELOG.md)）
+- **当前版本：** 以 `main` 分支 [最新提交](https://github.com/gsitong086-ops/LaserPrinciples-Review/commits/main) 为准（版本历史见 [CHANGELOG.md](CHANGELOG.md)）
 
 站点由 GitHub Pages 直接托管，打开上方网站地址即可使用，无需安装环境、无需本地服务器、无后端数据库。站点数据全部内联在仓库内，公式由本地内置的 KaTeX 排版，**下载到本地后断网也能正常打开使用**。
 
