@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>激光原理基础 · 开卷考试复习系统</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css?v=20261230r7">
+<link rel="stylesheet" href="css/style.css?v=20261230r9">
 <link rel="stylesheet" href="vendor/katex/katex.min.css?v=20261230r6">
 </head>
 <body>
@@ -16,20 +16,22 @@
       <div class="brand-sub">开卷复习系统</div>
     </div>
     <nav id="nav">
-      <button class="nav-item" data-view="home">🏠 首页总览</button>
-      <button class="nav-item" data-view="knowledge">📚 章节知识库</button>
-      <button class="nav-item" data-view="search">🔍 全局搜索</button>
-      <button class="nav-item" data-view="quiz">📝 题目专区</button>
-      <button class="nav-item" data-view="homework">📋 课堂作业</button>
-      <button class="nav-item" data-view="teacher">🎯 老师课堂重点</button>
-      <button class="nav-item" data-view="formulas">∑ 公式速查</button>
-      <button class="nav-item" data-view="assistant">✍️ 答题助手</button>
-      <button class="nav-item" data-view="sources">🗂️ 原始资料中心</button>
-      <button class="nav-item" data-view="quick">⚡ 考前速查</button>
-      <button class="nav-item" data-view="a4">📄 A4 考场资料</button>
-      <button class="nav-item" data-view="review">📌 我的复习</button>
+      <button class="nav-item" data-view="home"><span class="nav-ico">🏠</span><span class="nav-txt">首页总览</span></button>
+      <button class="nav-item" data-view="knowledge"><span class="nav-ico">📚</span><span class="nav-txt">章节知识库</span></button>
+      <button class="nav-item" data-view="syllabus"><span class="nav-ico">📖</span><span class="nav-txt">课程教学大纲</span></button>
+      <button class="nav-item" data-view="search"><span class="nav-ico">🔍</span><span class="nav-txt">全局搜索</span></button>
+      <button class="nav-item" data-view="quiz"><span class="nav-ico">📝</span><span class="nav-txt">题目专区</span></button>
+      <button class="nav-item" data-view="homework"><span class="nav-ico">📋</span><span class="nav-txt">课堂作业</span></button>
+      <button class="nav-item" data-view="teacher"><span class="nav-ico">🎯</span><span class="nav-txt">老师课堂重点</span></button>
+      <button class="nav-item" data-view="formulas"><span class="nav-ico">∑</span><span class="nav-txt">公式速查</span></button>
+      <button class="nav-item" data-view="assistant"><span class="nav-ico">✍️</span><span class="nav-txt">答题助手</span></button>
+      <button class="nav-item" data-view="sources"><span class="nav-ico">🗂️</span><span class="nav-txt">原始资料中心</span></button>
+      <button class="nav-item" data-view="quick"><span class="nav-ico">⚡</span><span class="nav-txt">考前速查</span></button>
+      <button class="nav-item" data-view="a4"><span class="nav-ico">📄</span><span class="nav-txt">A4 考场资料</span></button>
+      <button class="nav-item" data-view="review"><span class="nav-ico">📌</span><span class="nav-txt">我的复习</span></button>
     </nav>
     <div class="sidebar-foot">
+      <button id="navCollapse" class="btn-ghost nav-collapse" title="折叠 / 展开导航">⟨⟩</button>
       <button id="themeToggle" class="btn-ghost">🌙 切换主题</button>
       <div class="meta-mini" id="metaMini"></div>
     </div>
@@ -55,12 +57,13 @@
 <script src="js/glossary.js?v=20261230r6"></script>
 <script src="js/transcript.js?v=20261230r6"></script>
 <script src="js/textbook.js?v=20261230r6"></script>
+<script src="js/syllabus.js?v=20261230r9"></script>
 <script src="js/quiz.js?v=20261230r7"></script>
 <script src="js/quiz_extra.js?v=20261230r7"></script>
 <script src="js/quiz_extra2.js?v=20261230r7"></script>
 <script src="js/homework.js?v=20261230r6"></script>
 <script src="js/a4.js?v=20261230r6"></script>
 <script src="vendor/katex/katex.min.js?v=20261230r6"></script>
-<script src="js/app.js?v=20261230r7"></script>
+<script src="js/app.js?v=20261230r9"></script>
 </body>
 </html>

@@ -12,15 +12,47 @@
   var TEXTBOOK = window.KB_TEXTBOOK || [];
   var HOMEWORK = window.KB_HOMEWORK || { file: "", note: "", items: [] };
   var A4 = window.KB_A4 || null;
+  var SYLLABUS = window.KB_SYLLABUS || null;
   var QUIZ = (window.KB_QUIZ || []).concat(window.KB_QUIZ_EXTRA || []).concat(window.KB_QUIZ_EXTRA2 || []);
+
+  // 知识点深化：把已核实的公式（formulas.js）挂到对应知识点；公式符号/单位/条件/物理意义/推导/示例
+  // 全部复用公式库既有条目，不在此重复编写 LaTeX；point 级补充说明仅在已有课件/大纲依据时填写。
+  var POINT_ENHANCE = {
+    "ch1-1-2": { formulaRefs: ["f11"] },
+    "ch1-2-2": { formulaRefs: ["f1"] },
+    "ch1-3-3": { formulaRefs: ["f13", "f2"] },
+    "ch1-5-1": { formulaRefs: ["f14"] },
+    "ch2-1-2": { formulaRefs: ["f4"] },
+    "ch2-1-3": { formulaRefs: ["f4"] },
+    "ch2-2-1": { formulaRefs: ["f19"] },
+    "ch2-2-2": { formulaRefs: ["f14"] },
+    "ch2-3-1": { formulaRefs: ["f14"] },
+    "ch2-5-1": { formulaRefs: ["f5", "f15"] },
+    "ch2-5-2": { formulaRefs: ["f5"] },
+    "ch3-1-1": { formulaRefs: ["f18", "f3"] },
+    "ch3-1-2": { formulaRefs: ["f6"] },
+    "ch3-3-2": { formulaRefs: ["f16"] },
+    "ch3-3-3": { formulaRefs: ["f7"] },
+    "ch3-3-4": { formulaRefs: ["f17"] },
+    "ch4-4-2": { formulaRefs: ["f12"] },
+    "ch4-7-1": { formulaRefs: ["f10"] },
+    "ch4-8-1": { formulaRefs: ["f8", "f9"] }
+  };
+  var FMAP = {};
+  FORMULAS.forEach(function (f) { FMAP[f.id] = f; });
 
   var POINTS = [];
   CHAPTERS.forEach(function (ch) {
     (ch.sections || []).forEach(function (sec) {
       (sec.points || []).forEach(function (p) {
+        var en = POINT_ENHANCE[p.id] || {};
         POINTS.push(Object.assign({}, p, {
           chapterId: ch.id, chapterNo: ch.no, chapterTitle: ch.title,
-          sectionId: sec.id, sectionTitle: sec.title, level: p.level || sec.level
+          sectionId: sec.id, sectionTitle: sec.title, level: p.level || sec.level,
+          principle: p.principle || en.principle || "",
+          physics: p.physics || en.physics || "",
+          limits: p.limits || en.limits || "",
+          formulaRefs: p.formulaRefs || en.formulaRefs || []
         }));
       });
     });
@@ -38,6 +70,13 @@
   } catch (e) { /* 损坏则重置 */ }
   function save() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
   save();
+
+  // 导航栏折叠状态（独立存储键，不改动 laser_review_v1 的数据结构）
+  var NAV_KEY = "laser_review_v1_nav";
+  var navCollapsed = false;
+  try { navCollapsed = !!JSON.parse(localStorage.getItem(NAV_KEY) || "false"); } catch (e) { navCollapsed = false; }
+  function saveNav() { localStorage.setItem(NAV_KEY, JSON.stringify(!!navCollapsed)); }
+  function applyNav() { document.getElementById("sidebar").classList.toggle("collapsed", navCollapsed); }
 
   // ---------- 工具 ----------
   function el(tag, cls, html) {
@@ -282,6 +321,20 @@
       '<button class="btn-ghost" data-act="jump" data-id="' + p.id + '">🔗 定位</button>' +
       "</div>";
   }
+  function deepFormulaCard(fid) {
+    var f = FMAP[fid]; if (!f) return "";
+    var syms = (f.symbols || []).map(function (s) { return "<li><b>" + richText(s.s) + "</b>：" + richText(s.m) + "</li>"; }).join("");
+    return '<div class="pt-formula"><div class="pt-formula-name">' + esc(f.name) + "</div>" +
+      '<div class="math math-display" data-latex="' + esc(f.latex || "") + '">' + esc(f.expr) + "</div>" +
+      (syms ? "<ul class='pt-symbols'>" + syms + "</ul>" : "") +
+      (f.condition ? "<div class='src'>适用条件：" + richText(f.condition) + "</div>" : "") +
+      (f.unit ? "<div class='src'>单位：" + richText(f.unit) + "</div>" : "") +
+      (f.meaning ? "<div>" + richText(f.meaning) + "</div>" : "") +
+      (f.derivation ? "<div class='src'>原理推导：" + richText(f.derivation) + "</div>" : "") +
+      (f.application ? "<div class='src'>应用：" + richText(f.application) + "</div>" : "") +
+      (f.example ? "<div class='src'>典型例题：" + richText(f.example) + "</div>" : "") +
+      "</div>";
+  }
   function pointHtml(p, kw) {
     var def = p.definition || "";
     var bullets = p.bullets || [];
@@ -293,7 +346,11 @@
       '<div class="src">' + esc(p.chapterTitle) + " · " + esc(p.sectionTitle) + "</div></div>" +
       '<div class="point-body">';
     if (def) h += '<div class="def"><span class="sub-label">基本概念：</span>' + richText(def, kw) + "</div>";
+    if (p.principle) h += '<div class="block-label">基本原理</div><div>' + richText(p.principle, kw) + "</div>";
     if (bullets.length) h += '<div class="block-label">核心原理</div><ul>' + bullets.map(function (b) { return "<li>" + richText(b, kw) + "</li>"; }).join("") + "</ul>";
+    if (p.formulaRefs && p.formulaRefs.length) h += '<div class="block-label">重要公式</div>' + p.formulaRefs.map(deepFormulaCard).join("");
+    if (p.physics) h += '<div class="block-label">物理意义</div><div>' + richText(p.physics, kw) + "</div>";
+    if (p.limits) h += '<div class="block-label">适用条件与局限</div><div>' + richText(p.limits, kw) + "</div>";
     if (relations.length) h += "<div class='src'>关联：" + relations.map(function (r) {
       if (r && typeof r === "object" && r.id && pointById(r.id)) {
         return '<a class="rel-chip" data-rel="' + esc(r.id) + '">' + esc(r.label || pointById(r.id).title) + "</a>";
@@ -953,11 +1010,96 @@
     };
   }
 
+  // ---------- 渲染：课程教学大纲 ----------
+  function syList(arr) { return (arr || []).map(function (x) { return "<li>" + richText(x) + "</li>"; }).join(""); }
+  function renderSyllabus() {
+    if (!SYLLABUS) { content.innerHTML = '<div class="empty">大纲资料暂未收录。</div>'; return; }
+    var b = SYLLABUS.basic;
+    var h = '<h1>课程教学大纲</h1>';
+
+    // 目录锚点
+    var anchors = [["syBasic", "课程基本信息"]].concat(SYLLABUS.chapters.map(function (c) { return ["syCh" + c.no, "第" + c.no + "章 " + c.title]; }))
+      .concat([["syPractice", "实验与实践安排"], ["syExam", "考试范围与复习要求"]]);
+    h += '<div class="sy-anchors">' + anchors.map(function (a) {
+      return '<button class="chap-btn sy-anchor" data-anchor="' + a[0] + '">' + esc(a[1]) + "</button>";
+    }).join("") + "</div>";
+
+    // 基本信息
+    h += '<section class="card sy-block" id="syBasic"><h2>一、课程基本信息</h2>' +
+      '<table><tbody>' +
+      '<tr><th>课程名称</th><td>' + esc(b.name) + '（课程编号 ' + esc(b.code) + '）</td></tr>' +
+      '<tr><th>开课院系</th><td>' + esc(b.unit) + '</td></tr>' +
+      '<tr><th>课程性质</th><td>' + esc(b.nature) + '；授课对象：' + esc(b.audience) + '</td></tr>' +
+      '<tr><th>学分与学时</th><td>' + esc(b.credits) + '；' + esc(b.hours) + '</td></tr>' +
+      '<tr><th>先修课程</th><td>' + esc(b.prerequisite) + '</td></tr>' +
+      '<tr><th>推荐教材</th><td>' + esc(b.textbook) + '</td></tr>' +
+      '<tr><th>参考教材</th><td><ul>' + b.references.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + '</ul></td></tr>' +
+      "</tbody></table>" +
+      '<h3>课程简介</h3><p>' + richText(b.introduction) + "</p>" +
+      '<h3>课程总目标</h3><p>' + richText(b.goal) + "</p>" +
+      '<h3>课程目标（OBE）</h3><ul>' + b.objectives.map(function (o) {
+        return "<li><b>" + esc(o.no) + "：</b>" + richText(o.text) + "</li>";
+      }).join("") + "</ul>" +
+      '<h3>与相关专业知识的联系</h3><p>' + richText(b.relations) + "</p>" +
+      "</section>";
+
+    // 五章安排
+    h += '<h2>二、教学章节安排</h2>';
+    SYLLABUS.chapters.forEach(function (c) {
+      h += '<section class="card sy-block" id="syCh' + c.no + '">' +
+        '<h3>第' + c.no + "章　" + esc(c.title) + "</h3>" +
+        '<div class="sy-cols"><div><div class="block-label">教学内容</div><ul>' + syList(c.content) + "</ul></div>" +
+        "<div><div class='block-label'>重点</div><p>" + richText(c.focus) + "</p>" +
+        "<div class='block-label'>难点</div><p>" + richText(c.difficulty) + "</p></div></div>" +
+        "<details open><summary>学习目标（大纲分级）</summary>" +
+        (c.master.length ? "<div class='sy-level'><span class='badge master'>掌握</span><ul>" + syList(c.master) + "</ul></div>" : "") +
+        (c.comprehend.length ? "<div class='sy-level'><span class='badge warn'>理解</span><ul>" + syList(c.comprehend) + "</ul></div>" : "") +
+        (c.know.length ? "<div class='sy-level'><span class='badge'>了解</span><ul>" + syList(c.know) + "</ul></div>" : "") +
+        "</details></section>";
+    });
+
+    // 实践
+    var p = SYLLABUS.practice;
+    h += '<section class="card sy-block" id="syPractice"><h2>三、实验与实践安排</h2>' +
+      '<h3>应掌握的实验技术与基本技能</h3><ul>' + syList(p.skills) + "</ul>" +
+      "<h3>开设实验项目</h3><table><thead><tr><th>编号</th><th>实验项目名称</th><th>类型</th><th>性质</th><th>学时</th></tr></thead><tbody>" +
+      p.projects.map(function (x) {
+        return "<tr><td>" + esc(x.no) + "</td><td>" + esc(x.name) + "</td><td>" + esc(x.type) + "</td><td>" + esc(x.nature) + "</td><td>" + esc(x.hours) + "</td></tr>";
+      }).join("") + "</tbody></table>" +
+      "<h3>项目内容与目的</h3>" + p.details.map(function (d) {
+        return '<div class="evidence"><div class="point-title">' + esc(d.name) + "</div>" +
+          "<div class='block-label'>教学内容</div><p>" + richText(d.content) + "</p>" +
+          "<div class='block-label'>学习目的</div><p>" + richText(d.objective) + "</p></div>";
+      }).join("") +
+      '<p class="src">' + esc(p.assessment) + "</p></section>";
+
+    // 考试
+    var e = SYLLABUS.exam;
+    h += '<section class="card sy-block" id="syExam"><h2>四、考试范围与复习要求</h2>' +
+      '<h3>课程考核方式（大纲）</h3><table><thead><tr><th>考核项</th><th>占比</th></tr></thead><tbody>' +
+      e.outline.map(function (x) { return "<tr><td>" + esc(x.item) + "</td><td>" + esc(x.weight) + "</td></tr>"; }).join("") +
+      "</tbody></table>" +
+      '<p class="src-note">' + esc(e.scopeNote) + "</p>" +
+      "<h3>大纲明确要求的章节内容</h3><ul>" + syList(e.required) + "</ul>" +
+      "<h3>复习建议（依据课件、作业与题库整理，非官方考试范围）</h3><ul>" + syList(e.advice) + "</ul>" +
+      "</section>";
+
+    content.innerHTML = h;
+    content.querySelectorAll(".sy-anchor").forEach(function (b) {
+      b.onclick = function () {
+        var el = document.getElementById(b.dataset.anchor);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    });
+    renderMath(content);
+  }
+
   // ---------- 总渲染 ----------
   function render() {
     switch (current) {
       case "home": renderHome(); break;
       case "knowledge": renderKnowledge(); break;
+      case "syllabus": renderSyllabus(); break;
       case "search": renderSearch(); break;
       case "quiz": renderQuiz(); break;
       case "homework": renderHomework(); break;
@@ -976,7 +1118,15 @@
   document.querySelectorAll(".nav-item").forEach(function (b) { b.onclick = function () { nav(b.dataset.view); }; });
   document.getElementById("themeToggle").onclick = toggleTheme;
   document.getElementById("themeToggleTop").onclick = toggleTheme;
+  document.getElementById("navCollapse").onclick = function () {
+    navCollapsed = !navCollapsed; saveNav(); applyNav();
+  };
   document.getElementById("menuBtn").onclick = function () { document.getElementById("sidebar").classList.toggle("open"); };
+  document.querySelectorAll(".nav-item").forEach(function (b) {
+    var t = b.querySelector(".nav-txt");
+    b.title = t ? t.textContent : "";
+  });
+  applyNav();
   var qk = document.getElementById("globalQuick");
   qk.onkeydown = function (e) { if (e.key === "Enter") { nav("search"); setTimeout(function () { renderSearch(qk.value.trim()); }, 10); } };
 
